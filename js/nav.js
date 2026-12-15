@@ -40,10 +40,12 @@ function setView(name) {
   if (!VIEWS[name]) name = 'habits';
   document.getElementById('viewTitle').textContent = VIEWS[name].title;
   Object.keys(VIEWS).forEach(v => { document.getElementById('view-' + v).hidden = v !== name; });
-  document.querySelectorAll('.tab').forEach(t => {
+  const tabs = [...document.querySelectorAll('.tab')];
+  tabs.forEach(t => {
     if (t.dataset.view === name) t.setAttribute('aria-current', 'page');
     else t.removeAttribute('aria-current');
   });
+  document.getElementById('tabCapsule').style.setProperty('--tab-index', Math.max(0, tabs.findIndex(t => t.dataset.view === name)));
   // Untertitel und Eingabeleiste gehören nur zu den Habits
   subtitleEl.hidden = name !== 'habits';
   document.getElementById('gymSubtitle').hidden = name !== 'gym';

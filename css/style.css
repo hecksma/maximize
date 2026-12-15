@@ -18,7 +18,7 @@
   --ring: rgba(var(--tint), 0.30);
   --gold: #F2C14E;           /* Gesamt-Rekord */
   --radius: 14px;
-  --nav-h: 60px;
+  --nav-h: 82px;
   color-scheme: dark; /* Eingebaute Elemente (Scrollleisten, Auswahlfelder) im dunklen Stil */
 }
 
@@ -784,30 +784,60 @@ dialog h2 {
   z-index: 5;
   display: flex;
   justify-content: center;
-  /* Kein eigener Hintergrund: Die Farbe des Bereichs scheint durch. Der Verlauf lässt Inhalt nur sanft darunter ausblenden. */
-  background: var(--bg); /* gleiche Farbe wie der Bereich: die Leiste fällt optisch nicht auf */
+  padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 10px);
   pointer-events: none;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-
-.tab {
+/* Schwebende Glas-Kapsel; der aktive Bereich ist als weicher Blob hervorgehoben (wie im Periodentracker) */
+.tabbar__capsule {
+  --pad: 5px;
+  position: relative;
   pointer-events: auto;
-  flex: 1;
-  max-width: 140px;
-  height: var(--nav-h);
+  width: 100%;
+  max-width: 380px;
+  display: grid;
+  grid-template-columns: repeat(var(--tab-count), 1fr);
+  padding: var(--pad);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 0.5px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 45%), 0 1px 2px rgb(0 0 0 / 30%), inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+.tabbar__blob {
+  position: absolute;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: var(--pad);
+  width: calc((100% - 2 * var(--pad)) / var(--tab-count));
+  transform: translateX(calc(100% * var(--tab-index)));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sage) 20%, transparent);
+  transition: transform 0.38s cubic-bezier(0.34, 1.4, 0.64, 1), background-color .4s;
+}
+.tab {
+  position: relative;
+  border: 0;
+  background: transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  background: none;
-  border: none;
-  color: var(--ink-dim);
-  font-size: 11px;
+  gap: 1px;
+  color: var(--ink);
+  padding: 7px 0 6px;
+  min-height: 52px;
+  border-radius: 999px;
   cursor: pointer;
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: color 0.2s, transform 0.15s;
 }
-
-.tab[aria-current="page"] { color: var(--sage); font-weight: 600; }
+.tab:active { transform: scale(0.94); }
+.tab[aria-current="page"] { color: var(--sage); }
+@media (prefers-reduced-motion: reduce) { .tabbar__blob { transition: none; } }
 
 /* ---- Kopfzeile mit Einstellungen ---- */
 
@@ -1048,15 +1078,8 @@ dialog h2:focus { outline: none; }
               --amber .4s ease, --sage .4s ease, --danger .4s ease;
 }
 
-/* Symbole der unteren Leiste in einem Oval; das aktive ist gefüllt */
-.tab-ico {
-  display: flex; align-items: center; justify-content: center;
-  width: 54px; height: 30px; border-radius: 999px;
-  border: 1.5px solid var(--border);
-  transition: background-color .2s, border-color .2s;
-}
-.tab[aria-current="page"] .tab-ico { border-color: var(--sage); background: rgba(var(--accent-rgb), 0.0); background-color: color-mix(in srgb, var(--sage) 22%, transparent); }
-.tab-ico svg { width: 22px; height: 22px; }
+.tab-ico { display: flex; }
+.tab-ico svg { width: 24px; height: 24px; }
 
 /* Der neue Bereich blendet beim Wechsel sanft ein */
 @keyframes viewIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1207,8 +1230,6 @@ html, body { overscroll-behavior-y: contain; }
 /* Lange drücken auf Notiz-Knöpfe: keine Textauswahl, kein Kontextmenü */
 .night-ed .chip[data-act="s-tag"], .night-ed .chip[data-act="s-sick"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 
-/* weicher Übergang über der Leiste, damit Inhalt nicht hart abgeschnitten wird */
-.tabbar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; }
 
 /* Warnung bei Wochenzielen */
 .warn-tag { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; color: var(--amber); background: none; border: none; padding: 4px 2px; margin: -4px 0; font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
@@ -1416,3 +1437,17 @@ input, textarea, select, [contenteditable="true"] {
   -webkit-user-select: text; user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* Aufgaben per Sprache / Liste */
+.add-form button.mic-btn { background: transparent; color: var(--ink-dim); border: none; width: 36px; }
+.add-form button.mic-btn[hidden] { display: none; }
+#vsMic[aria-pressed="true"] { background: var(--sage); color: var(--bg); }
+.vs-row { border: 1px solid var(--border); border-radius: 14px; padding: 10px; margin-bottom: 10px; background: var(--bg); }
+.vs-row.off { opacity: .45; }
+.vs-top { display: flex; gap: 8px; align-items: center; }
+.vs-top input[type=text] { flex: 1; min-width: 0; }
+.vs-row .chips { margin-top: 8px; }
+.vs-when { display: flex; gap: 8px; margin-top: 8px; }
+.vs-when input { min-width: 0; flex: 1; }
+.vs-when input[type=time] { flex: none; width: 110px; }
+.vs-tag { font-size: 11px; color: var(--ink-dim); margin-top: 6px; }

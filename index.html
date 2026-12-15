@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" /></noscript>
 <!-- Aussehen der App -->
-<link rel="stylesheet" href="css/style.css?v=2.10.1" />
+<link rel="stylesheet" href="css/style.css?v=2.13.0" />
 </head>
 <body>
 
@@ -112,6 +112,7 @@
 <div class="add-bar">
   <form class="add-form" id="addForm">
     <input type="text" id="habitInput" enterkeyhint="done" placeholder="Neue Gewohnheit, z. B. 'Lesen'" maxlength="40" autocomplete="off" aria-label="Name der neuen Gewohnheit" />
+    <button type="button" id="micBtn" class="mic-btn" hidden aria-label="Aufgaben per Sprache oder als Liste eingeben"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
     <button type="button" id="addBtn" aria-label="Neue Gewohnheit mit allen Einstellungen anlegen">+</button>
   </form>
 </div>
@@ -137,8 +138,10 @@
 </div>
 
 <nav class="tabbar" aria-label="Bereiche">
+<div class="tabbar__capsule" id="tabCapsule" style="--tab-index:1;--tab-count:4">
+<span class="tabbar__blob" aria-hidden="true"></span>
   <button type="button" class="tab" data-view="planner">
-    <span class="tab-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5l1.5 1.5 2.5-3M3.5 12.5l1.5 1.5 2.5-3M3.5 18.5l1.5 1.5 2.5-3M11 6.5h9.5M11 12.5h9.5M11 18.5h9.5"/></svg></span>
+    <span class="tab-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5l1.5 1.5 2.5-3M3.5 12.5l1.5 1.5 2.5-3M3.5 18.5l1.5 1.5 2.5-3M11 6.5h9.5M11 12.5h9.5M11 18.5h9.5"/></svg></span>
     <span>Planner</span>
   </button>
   <button type="button" class="tab" data-view="habits" aria-current="page">
@@ -153,6 +156,7 @@
     <span class="tab-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span>
     <span>Schlaf</span>
   </button>
+</div>
 </nav>
 
 <!-- Bearbeiten-Fenster: Das <dialog>-Element ist ein eingebautes Fenster des Browsers.
@@ -212,6 +216,8 @@
       <input type="text" id="amtUnit" class="text-input" maxlength="12" autocomplete="off" placeholder="z. B. l" />
       <label class="label" for="amtStep" style="margin-top:12px;">Schrittgröße (Plus-Knopf)</label>
       <input type="text" inputmode="decimal" id="amtStep" class="text-input" autocomplete="off" placeholder="z. B. 0,25" />
+      <div class="chips wrap" style="margin-top:14px;"><button type="button" class="chip" id="amtSkip" aria-pressed="true" aria-describedby="amtSkipHint">Leere Tage nicht im Ø zählen</button></div>
+      <p class="hint" id="amtSkipHint" style="margin:6px 2px 0;">Tage, an denen du nichts einträgst (0), fließen nicht in den Durchschnitt der Statistik ein.</p>
     </div>
 
     <div class="field">
@@ -389,7 +395,10 @@
     <div class="field">
       <span class="label">Fällig</span>
       <div class="chips wrap" id="tkDue"></div>
-      <input type="date" id="tkDate" class="text-input" style="margin-top:8px;" aria-label="Datum wählen" />
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <input type="date" id="tkDate" class="text-input" style="flex:1;min-width:0;" aria-label="Datum wählen" />
+        <input type="time" id="tkTime" class="text-input" style="width:110px;flex:none;" aria-label="Uhrzeit (optional)" />
+      </div>
     </div>
     <div class="field">
       <div class="chips wrap"><button type="button" class="chip" id="tkPrio" aria-pressed="false">! Wichtig</button></div>
@@ -424,6 +433,26 @@
       <span class="spacer"></span>
       <button type="button" class="btn" id="tkCancel">Abbrechen</button>
       <button type="submit" class="btn primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Planner: Aufgaben per Sprache oder Liste eingeben -->
+<dialog id="voiceSheet" aria-labelledby="vsHead">
+  <form id="vsForm" onsubmit="return false">
+    <h2 id="vsHead" tabindex="-1">Aufgaben eingeben</h2>
+    <div id="vsStep1">
+      <p class="hint" id="vsHint" style="margin:0 0 10px;">Sprich oder tippe alles, was ansteht, z. B. „Morgen 18 Uhr Treffen mit Freunden und Freitag Zahnarzt um 9“.</p>
+      <textarea id="vsText" class="text-input" rows="5" maxlength="3000" style="resize:vertical;" placeholder="Hier erscheint dein Text"></textarea>
+      <div class="start-row" style="justify-content:flex-start;margin-top:10px;"><button type="button" class="tool-btn" id="vsMic">Sprechen</button></div>
+    </div>
+    <div id="vsStep2" hidden></div>
+    <p class="sheet-msg" id="vsMsg" role="alert"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="vsCancel">Abbrechen</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="vsBack" hidden>Zurück</button>
+      <button type="button" class="btn primary" id="vsGo">Auswerten</button>
     </div>
   </form>
 </dialog>
@@ -716,25 +745,26 @@
 </dialog>
 
 <!-- Die Skripte laufen der Reihe nach. Jedes hat einen Bereich der App, siehe README.md -->
-<script src="js/core.js?v=2.10.1"></script>
-<script src="js/habits.js?v=2.10.1"></script>
-<script src="js/settings.js?v=2.10.1"></script>
-<script src="js/stats.js?v=2.10.1"></script>
-<script src="js/gym-data.js?v=2.10.1"></script>
-<script src="js/gym-records.js?v=2.10.1"></script>
-<script src="js/timepick.js?v=2.10.1"></script>
-<script src="js/sleep-data.js?v=2.10.1"></script>
-<script src="js/gym-view.js?v=2.10.1"></script>
-<script src="js/gym-workout.js?v=2.10.1"></script>
-<script src="js/sleep-view.js?v=2.10.1"></script>
-<script src="js/planner-data.js?v=2.10.1"></script>
-<script src="js/shop-data.js?v=2.10.1"></script>
-<script src="js/planner-view.js?v=2.10.1"></script>
-<script src="js/shop-view.js?v=2.10.1"></script>
-<script src="js/secret.js?v=2.10.1"></script>
-<script src="js/backup.js?v=2.10.1"></script>
-<script src="js/nav.js?v=2.10.1"></script>
-<script src="js/main.js?v=2.10.1"></script>
+<script src="js/core.js?v=2.13.0"></script>
+<script src="js/habits.js?v=2.13.0"></script>
+<script src="js/settings.js?v=2.13.0"></script>
+<script src="js/stats.js?v=2.13.0"></script>
+<script src="js/gym-data.js?v=2.13.0"></script>
+<script src="js/gym-records.js?v=2.13.0"></script>
+<script src="js/timepick.js?v=2.13.0"></script>
+<script src="js/sleep-data.js?v=2.13.0"></script>
+<script src="js/gym-view.js?v=2.13.0"></script>
+<script src="js/gym-workout.js?v=2.13.0"></script>
+<script src="js/sleep-view.js?v=2.13.0"></script>
+<script src="js/planner-data.js?v=2.13.0"></script>
+<script src="js/shop-data.js?v=2.13.0"></script>
+<script src="js/planner-view.js?v=2.13.0"></script>
+<script src="js/shop-view.js?v=2.13.0"></script>
+<script src="js/planner-voice.js?v=2.13.0"></script>
+<script src="js/secret.js?v=2.13.0"></script>
+<script src="js/backup.js?v=2.13.0"></script>
+<script src="js/nav.js?v=2.13.0"></script>
+<script src="js/main.js?v=2.13.0"></script>
 
 </body>
 </html>

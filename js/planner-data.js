@@ -6,7 +6,7 @@
 
 const PLANNER_KEY = 'maximize-planner';
 
-// planner.tasks: { id, title, note, due ('2026-10-27' oder null), prio (0/1), label, subs[{id,t,done}],
+// planner.tasks: { id, title, note, due ('2026-10-27' oder null), time ('18:30' oder ''), prio (0/1), label, subs[{id,t,done}],
 //                  repeat (null oder {type:'daily'|'days'|'monthly', days[]}), done (Datum oder null), created }
 // planner.notes: { id, title, text, label, pinned, items (null oder [{id,t,done}] bei Checklisten), created, updated }
 // planner.labels: Liste der Labels, die für Aufgaben und Notizen zur Wahl stehen
@@ -117,6 +117,7 @@ function sanitizePlanner(raw) {
       title: t.title.trim().slice(0, 120),
       note: cleanStr(t.note, 2000),
       due: typeof t.due === 'string' && P_DATE.test(t.due) ? t.due : null,
+      time: typeof t.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time) && typeof t.due === 'string' && P_DATE.test(t.due) ? t.time : '',
       prio: t.prio ? 1 : 0,
       label: addLabel(cleanStr(t.label, 20)),
       subs: sanitizeSubs(t.subs, 30),

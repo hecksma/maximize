@@ -59,7 +59,7 @@ function cleanHabitExtras(src) {
   if (au) out.auto = au;
   if (out.kind === 'amount') {
     const a = getAmount(src);
-    out.amount = { target: a.target, step: a.step, unit: a.unit };
+    out.amount = { target: a.target, step: a.step, unit: a.unit, skipZero: !!a.skipZero };
     out.amounts = {};
     const m = src.amounts && typeof src.amounts === 'object' ? src.amounts : {};
     Object.keys(m).forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(m[d]) && m[d] > 0 && m[d] < 1e7) out.amounts[d] = m[d]; });

@@ -29,7 +29,7 @@ function repeatText(r) {
   return r.days.map(d => DAY_LABELS[d]).join(' ');
 }
 function taskSort(a, b) {
-  return (b.prio - a.prio) || ((a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : 0) || (a.created < b.created ? -1 : 1);
+  return (b.prio - a.prio) || ((a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : 0) || ((a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : 0) || (a.created < b.created ? -1 : 1);
 }
 
 // Aufgaben nach Fälligkeit gruppieren
@@ -64,7 +64,7 @@ function taskCardHtml(t, today) {
   const subsDone = t.subs.filter(s => s.done).length;
   const bits = [];
   if (t.prio) bits.push('<span class="tm prio">!</span>');
-  if (t.due && !t.done) bits.push('<span class="tm' + (t.due < today ? ' late' : t.due === today ? ' now' : '') + '">' + dueText(t.due, today) + '</span>');
+  if (t.due && !t.done) bits.push('<span class="tm' + (t.due < today ? ' late' : t.due === today ? ' now' : '') + '">' + dueText(t.due, today) + (t.time ? ', ' + t.time : '') + '</span>');
   if (t.repeat) bits.push('<span class="tm rep">' + REPEAT_SVG + ' ' + repeatText(t.repeat) + '</span>');
   if (t.subs.length) bits.push('<span class="tm">' + subsDone + '/' + t.subs.length + '</span>');
   if (t.label) bits.push('<span class="tm lbl">' + escapeHtml(t.label) + '</span>');
@@ -171,11 +171,13 @@ function updatePlannerChrome() {
     habitInput.setAttribute('aria-label', 'Neuer Artikel für die Einkaufsliste');
     habitInput.maxLength = 30;
     document.getElementById('addBtn').setAttribute('aria-label', 'Eigenen Artikel mit Symbol und Kategorie anlegen');
+    const mic0 = document.getElementById('micBtn'); if (mic0) mic0.hidden = true;
     return;
   }
-  habitInput.placeholder = tasks ? 'Neue Aufgabe, z. B. \'Paket abholen\'' : 'Neue Notiz, z. B. \'Idee: …\'';
+  habitInput.placeholder = tasks ? 'Neue Aufgabe …' : 'Neue Notiz, z. B. \'Idee: …\'';
   habitInput.setAttribute('aria-label', tasks ? 'Titel der neuen Aufgabe' : 'Titel der neuen Notiz');
   habitInput.maxLength = tasks ? 120 : 80;
+  const mic = document.getElementById('micBtn'); if (mic) mic.hidden = !tasks;
   document.getElementById('addBtn').setAttribute('aria-label', tasks ? 'Neue Aufgabe mit allen Einstellungen anlegen' : 'Neue Notiz mit allen Einstellungen anlegen');
 }
 function resetHabitChrome() {
@@ -202,7 +204,7 @@ function plannerQuickAdd() {
   if (!title) return;
   if (plannerState.tab === 'shop') { shopQuickAdd(title); return; }
   if (plannerState.tab === 'tasks') {
-    planner.tasks.push({ id: newId(), title, note: '', due: null, prio: 0, label: '', subs: [], repeat: null, done: null, created: todayStr() });
+    planner.tasks.push({ id: newId(), title, note: '', due: null, time: '', prio: 0, label: '', subs: [], repeat: null, done: null, created: todayStr() });
   } else {
     planner.notes.unshift({ id: newId(), title, text: '', items: null, label: '', pinned: false, secret: plannerState.tab === 'secret', created: Date.now(), updated: Date.now() });
   }
@@ -260,7 +262,7 @@ const tkTitle = document.getElementById('tkTitle');
 let tk = null; // Entwurf der Aufgabe im Fenster
 
 function newTaskDraft(title) {
-  return { id: null, title: title || '', note: '', due: null, prio: 0, label: '', subs: [], repeat: null, done: null, created: todayStr(), newLabel: false };
+  return { id: null, title: title || '', note: '', due: null, time: '', prio: 0, label: '', subs: [], repeat: null, done: null, created: todayStr(), newLabel: false };
 }
 
 function openTaskSheet(id) {
@@ -290,6 +292,9 @@ function drawTaskSheet() {
     + '<button type="button" class="chip" data-tk="due" data-d="" aria-pressed="' + (!tk.due) + '">Kein Datum</button>';
   const dateIn = document.getElementById('tkDate');
   dateIn.value = tk.due || '';
+  const timeIn = document.getElementById('tkTime');
+  timeIn.value = tk.time || '';
+  timeIn.disabled = !tk.due;
   document.getElementById('tkPrio').setAttribute('aria-pressed', String(!!tk.prio));
   document.getElementById('tkRepeat').querySelectorAll('button').forEach(b => {
     const type = tk.repeat ? tk.repeat.type : '';
@@ -329,7 +334,7 @@ taskSheet.addEventListener('click', (e) => {
   const b = e.target.closest('[data-tk]');
   if (!b) return;
   const a = b.dataset.tk;
-  if (a === 'due') tk.due = b.dataset.d || null;
+  if (a === 'due') { tk.due = b.dataset.d || null; if (!tk.due) tk.time = ''; }
   else if (a === 'day') {
     const i = Number(b.dataset.i), r = tk.repeat;
     r.days = r.days.includes(i) ? r.days.filter(x => x !== i) : r.days.concat(i).sort();
@@ -342,7 +347,8 @@ taskSheet.addEventListener('click', (e) => {
   else return;
   drawTaskSheet();
 });
-document.getElementById('tkDate').addEventListener('change', (e) => { tk.due = e.target.value || null; drawTaskSheet(); });
+document.getElementById('tkDate').addEventListener('change', (e) => { tk.due = e.target.value || null; if (!tk.due) tk.time = ''; drawTaskSheet(); });
+document.getElementById('tkTime').addEventListener('change', (e) => { tk.time = e.target.value || ''; });
 document.getElementById('tkPrio').addEventListener('click', () => { tk.prio = tk.prio ? 0 : 1; drawTaskSheet(); });
 document.getElementById('tkRepeat').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-rep]');
@@ -377,7 +383,7 @@ document.getElementById('tkForm').addEventListener('submit', (e) => {
   if (tk.repeat && tk.repeat.type === 'days' && !tk.repeat.days.length) { document.getElementById('tkMsg').textContent = 'Wähle mindestens einen Wochentag.'; return; }
   const d = {
     id: tk.id || newId(), title: title.slice(0, 120), note: document.getElementById('tkNote').value.trim().slice(0, 2000),
-    due: tk.due || (tk.repeat ? todayStr() : null), prio: tk.prio, label: tk.label, subs: tk.subs.filter(s => s.t.trim()).map(s => ({ id: s.id, t: s.t.trim(), done: s.done })),
+    due: tk.due || (tk.repeat ? todayStr() : null), time: tk.due || tk.repeat ? (tk.time || '') : '', prio: tk.prio, label: tk.label, subs: tk.subs.filter(s => s.t.trim()).map(s => ({ id: s.id, t: s.t.trim(), done: s.done })),
     repeat: tk.repeat, done: tk.repeat ? null : tk.done, created: tk.created
   };
   const i = planner.tasks.findIndex(x => x.id === d.id);

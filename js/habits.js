@@ -38,7 +38,8 @@ function getAmount(h) {
   const target = Number.isFinite(a.target) && a.target > 0 ? a.target : 1;
   const step = Number.isFinite(a.step) && a.step > 0 ? a.step : 1;
   const unit = typeof a.unit === 'string' ? a.unit.slice(0, 12) : '';
-  return { target, step, unit };
+  // skipZero: Tage ohne Eintrag zählen im Durchschnitt nicht mit ("nichts eingetragen" heißt nicht "nichts getrunken")
+  return { target, step, unit, skipZero: !!a.skipZero };
 }
 const doneCache = new WeakMap();
 // Automatische Gewohnheiten (h.auto): Der Tag wird aus den Daten von Gym oder Schlaf abgehakt.
@@ -515,6 +516,7 @@ function openSheet(id) {
   amtTarget.value = h.amount ? numFmt.format(am.target) : '';
   amtUnit.value = h.amount ? am.unit : '';
   amtStep.value = h.amount ? numFmt.format(am.step) : '';
+  sheet.skipZero = h.amount ? am.skipZero : true;   // neue Mengen-Gewohnheiten: leere Tage zählen nicht im Durchschnitt
   sheetName.value = h.name;
   disarm(deleteBtn);
   sheetMsg.textContent = '';
@@ -529,6 +531,7 @@ function renderSheet() {
   document.querySelectorAll('#planSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === sheet.mode)));
   document.querySelectorAll('#kindSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === sheet.kind)));
   document.getElementById('amountPane').hidden = sheet.kind !== 'amount';
+  document.getElementById('amtSkip').setAttribute('aria-pressed', String(!!sheet.skipZero));
   document.getElementById('autoPane').hidden = sheet.kind !== 'auto';
   if (sheet.kind === 'auto') renderAutoPane();
   document.getElementById('kindHint').textContent = sheet.kind === 'auto'
@@ -607,6 +610,7 @@ document.getElementById('kindSeg').addEventListener('click', (e) => {
   suggestAutoName();
   renderSheet();
 });
+document.getElementById('amtSkip').addEventListener('click', () => { if (!sheet) return; sheet.skipZero = !sheet.skipZero; renderSheet(); });
 document.getElementById('amtPresets').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-t]');
   if (!b) return;
@@ -661,7 +665,7 @@ sheetForm.addEventListener('submit', (e) => {
     const target = parseAmountNum(amtTarget.value), step = parseAmountNum(amtStep.value), unit = amtUnit.value.trim().slice(0, 12);
     if (!(target > 0) || target > 1000000) { sheetMsg.textContent = 'Gib ein Tagesziel über 0 an.'; return; }
     if (!(step > 0) || step > target) { sheetMsg.textContent = 'Die Schrittgröße muss über 0 liegen und darf das Ziel nicht übersteigen.'; return; }
-    amount = { target, step, unit };
+    amount = { target, step, unit, skipZero: !!sheet.skipZero };
   }
   h.name = name;
   h.kind = sheet.kind === 'auto' ? 'do' : sheet.kind;

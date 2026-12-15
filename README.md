@@ -117,3 +117,13 @@ oder Trainings-CSV).
 ### 2.10.2
 - Einkauf: Wer einen Artikel innerhalb einer Minute nach dem Hinzufügen abhakt, hat ihn nicht gekauft: er verschwindet ohne „Zuletzt gekauft" und ohne Statistik (Hinweis als Toast). Listen aus älteren Versionen ohne Zeitstempel zählen wie bisher.
 - Statistik: Knopf „Statistik zurücksetzen" (zweistufig) löscht alle gezählten Einkäufe und Häufigkeiten, z. B. nach Tests.
+
+### 2.11.0
+- Mengen-Gewohnheiten: neue Einstellung „Leere Tage nicht im Ø zählen" (`amount.skipZero`). Tage ohne Eintrag (0) fließen dann nicht in „Ø pro Tag" und den Monatsdurchschnitt ein. „Ziel erreicht x von y Tagen" und Serien bleiben unverändert. Neue Mengen-Gewohnheiten starten mit „an", bestehende mit „aus". In der Sicherung enthalten.
+
+### 2.12.0
+- Untere Leiste im Stil des Periodentrackers: schwebende Glas-Kapsel mit weicher Schattenkante, der aktive Bereich als Blob in der Bereichsfarbe, der beim Wechsel federnd zum neuen Symbol gleitet. Symbole dünner (1,8), Beschriftung kleiner und fett.
+
+### 2.13.0
+- Planner: Aufgaben per Sprache oder als Liste eingeben. Neuer Mikrofon-Knopf in der unteren Leiste (nur bei Aufgaben). Der Text wird lokal ausgewertet (js/planner-voice.js, keine KI, nichts geht ins Netz): Datum (heute, morgen, Wochentage, 24.12., in 3 Tagen, nächste Woche, am Wochenende), Uhrzeit (18 Uhr, 18:30, halb sieben, in 2 Stunden, abends), Wiederholung (täglich, jeden Montag und Mittwoch), „wichtig", und mehrere Aufgaben in einem Satz (getrennt bei „und"/Komma nur, wenn beide Teile eine Zeitangabe haben, sowie bei „dann", „danach", Zeilenumbruch, Satzende). Eine Vorschau zeigt alle erkannten Aufgaben zum Ändern, Abwählen und Speichern.
+- Aufgaben haben jetzt eine optionale Uhrzeit (`time`), sichtbar auf der Karte, im Aufgaben-Fenster einstellbar, sortiert innerhalb eines Tages. Ältere Sicherungen laden unverändert.

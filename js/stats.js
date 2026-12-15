@@ -185,16 +185,18 @@ function statsKinds() { return ['do', 'avoid', 'amount'].filter(k => habits.some
 function amountStats(h, fromStr, today) {
   const first = firstDay(h);
   const start = fromStr > first ? fromStr : first;
-  let sum = 0, days = 0, reached = 0, best = 0;
-  const tgt = getAmount(h).target;
+  let sum = 0, days = 0, reached = 0, best = 0, counted = 0;
+  const tgt = getAmount(h).target, skip = getAmount(h).skipZero;
   Object.keys(h.amounts || {}).forEach(d => { const v = amountOn(h, d); if (v > best) best = v; });
   for (let d = parseDate(start); fmt(d) <= today; d = addDays(d, 1)) {
     const key = fmt(d), v = amountOn(h, key);
     if (key === today && v === 0) continue; // heute läuft noch
-    sum += v; days++;
+    days++;
     if (v >= tgt - 1e-9) reached++;
+    if (skip && v === 0) continue;          // leere Tage zählen nicht im Durchschnitt
+    sum += v; counted++;
   }
-  return { avg: days ? sum / days : 0, days, reached, best };
+  return { avg: counted ? sum / counted : 0, days, reached, best, counted };
 }
 
 // Balken der Menge mit Zielstrich: 7 und 30 Tage täglich, ein Jahr als Monatsdurchschnitt
@@ -206,7 +208,7 @@ function amountChart(h, today, period) {
     for (let i = 11; i >= 0; i--) {
       const ms = new Date(t.getFullYear(), t.getMonth() - i, 1, 12), me = new Date(t.getFullYear(), t.getMonth() - i + 1, 0, 12);
       let sum = 0, n = 0;
-      for (let d = ms; d <= me && fmt(d) <= today; d = addDays(d, 1)) { if (fmt(d) < first) continue; sum += amountOn(h, fmt(d)); n++; }
+      for (let d = ms; d <= me && fmt(d) <= today; d = addDays(d, 1)) { if (fmt(d) < first) continue; const dv = amountOn(h, fmt(d)); if (a.skipZero && dv === 0) continue; sum += dv; n++; }
       const label = ms.toLocaleDateString('de-DE', { month: 'short' }).replace('.', '');
       items.push({ v: n ? sum / n : 0, label, tip: ms.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) + ': Ø ' + amountText(h, n ? sum / n : 0) + ' pro Tag' });
     }
@@ -284,7 +286,7 @@ function renderHabitStats(h, s, today) {
     const as = amountStats(h, from, today);
     grid = '<div><div class="mini-label">Aktuelle Serie</div><div class="mini-value">' + streak.value + ' ' + unit + '</div></div>'
       + '<div><div class="mini-label">Rekord-Serie</div><div class="mini-value">' + best + ' ' + unit + '</div></div>'
-      + '<div><div class="mini-label">Ø pro Tag</div><div class="mini-value">' + amountText(h, Math.round(as.avg * 10) / 10) + '</div></div>'
+      + '<div><div class="mini-label">' + (getAmount(h).skipZero ? 'Ø pro Tag mit Eintrag' : 'Ø pro Tag') + '</div><div class="mini-value">' + amountText(h, Math.round(as.avg * 10) / 10) + '</div></div>'
       + '<div><div class="mini-label">Beste Tagesmenge</div><div class="mini-value">' + amountText(h, as.best) + '</div></div>'
       + '<div><div class="mini-label">Ziel erreicht</div><div class="mini-value">' + as.reached + ' von ' + as.days + ' Tagen</div></div>'
       + '<div><div class="mini-label">Dabei seit</div><div class="mini-value">' + longDate(firstDay(h)) + '</div></div>';
