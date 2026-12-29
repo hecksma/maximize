@@ -1,0 +1,56 @@
+# Maximize: Regeln für Claude
+
+Persönliche Alltags-App von Max mit vier Bereichen: **Planner** (Aufgaben, Notizen, Einkauf), **Habits**, **Gym** und **Schlaf**.
+Heute ist sie eine Web-App (PWA) auf GitHub Pages. Als Nächstes wird daraus eine richtige Android-App, siehe `ROADMAP.md`.
+Aufbau, Datenspeicher und Änderungsverlauf stehen in `README.md`.
+
+## Niemals
+
+- **Keine persönlichen Daten ins Repository.** Es ist öffentlich. Gemeint sind vor allem Sicherungen (`maximize-sicherung-*.json`), Trainings-CSV und Screenshots mit echten Daten.
+- **Keine Schlüssel oder Passwörter ins Repository**, auch keine API-Schlüssel und keinen Signaturschlüssel der Android-App (`*.jks`, `*.keystore`).
+- **Keine Screenshots oder Testdateien committen.** Sie gehören in einen Ordner außerhalb des Repositorys.
+- **Nicht ungefragt auf `main` pushen.** Jeder Push auf `main` geht nach etwa einer Minute live auf Max' Handy. Auf einem Branch arbeiten und auf sein Okay warten.
+- **Keine bestehenden Daten gefährden.** Alte Sicherungen müssen immer ladbar bleiben.
+
+## Zusammenarbeit mit Max
+
+- Auf Deutsch antworten, in einfacher Sprache. Fachbegriffe kurz erklären.
+- Bei größeren neuen Funktionen erst einen Vorschlag machen und gemeinsam entscheiden, dann bauen. Klare kleine Wünsche direkt umsetzen.
+- Bei sichtbaren Änderungen Screenshots im Handyformat mitschicken. Bei Farben und Formen mehrere Varianten zur Auswahl zeigen.
+- Ehrlich sagen, was nur im Browser getestet wurde und was Max auf dem Handy prüfen muss.
+- Mehrere Wünsche zu einer Veröffentlichung bündeln.
+
+## Code
+
+- Reines HTML, CSS und JavaScript, ohne Framework, Bibliotheken und Build-Schritt. Die Skripte laden in der Reihenfolge aus `index.html` und teilen sich Funktionen und Variablen. Vor neuen globalen Namen prüfen, ob es sie schon gibt.
+- Kommentare auf Deutsch. Sie erklären, warum etwas so gelöst ist.
+- Neue Datei: in `index.html` **und** in `APP_FILES` in `sw.js` eintragen.
+- Alles, was von außen kommt (Import, Eingaben), wird geprüft. Text kommt nur über `escapeHtml` ins HTML, formatierte Notizen nur über `cleanHtml`.
+- Neue Datenfelder an vier Stellen beachten: Prüfung (`sanitize…`), Zusammenführen (`merge…`), Export und Import in `backup.js`, und bei geändertem Aufbau `SCHEMA_VERSION` mit `migrate()`.
+- Datumswerte sind Text (`2026-10-24`) in Ortszeit, die Woche beginnt am Montag. Vorhandene Helfer in `core.js` benutzen.
+- Farben nur über die CSS-Variablen in `css/style.css`. Jeder Bereich hat sein eigenes Schema über `data-area`.
+
+## Bedienung und Aussehen (von Max so entschieden)
+
+- Ruhig, dunkel, kompakt, wenig Text. Farben: Habits Olivgrün, Gym Anthrazit mit Stahlgrau, Schlaf warmes Glutbraun mit Kerzenorange, Planner Ocker-Orange.
+- Uhrzeiten immer 24 Stunden, Gewichte immer kg. Zahlen in der serifenlosen Schrift.
+- Löschen, Verwerfen und Entfernen immer über `twoStep`: erster Tipp wird rot, zweiter führt aus, ein Tipp daneben bricht ab. Leicht umkehrbare Aktionen bekommen keine Bestätigung.
+- Die Zurück-Geste schließt nur die oberste Ebene. Ein Tipp auf das Bereichssymbol führt zur Startseite des Bereichs.
+- Sortieren per Ziehen nur am Griff (sechs Punkte), nicht über den Namen.
+- Beim Öffnen eines Fensters springt die Tastatur nicht von selbst auf. Text ist nur in Eingabefeldern und im Notiz-Editor markierbar.
+- Diagramme zeigen beim Antippen den genauen Wert.
+- Pausenton im Gym: nur am Ende der Pause, und die Musik soll nicht dauerhaft gestört werden. Mit Kopfhörern soll er nur dort zu hören sein.
+- Geheimbereich: öffnet nur über das eigene gezeichnete Zeichen oder die 3-stellige PIN (Versionszeile in den Einstellungen gedrückt halten). Die Erkennung bleibt streng. Er ist Sichtschutz, keine Verschlüsselung. Nirgends in der Oberfläche darauf hinweisen, solange er gesperrt ist.
+
+## Veröffentlichen (Web-App)
+
+1. Version an drei Stellen erhöhen: `APP_VERSION` in `js/core.js`, alle `?v=` in `index.html` und die Zahl in `CACHE` in `sw.js` (eigener Zähler, zum Beispiel `maximize-v49`). Fehlt eine davon, mischt das Handy alte und neue Dateien.
+2. Änderung unten in `README.md` eintragen.
+3. Nach Max' Okay auf `main` pushen.
+4. Max schließt die App ganz, öffnet sie neu und prüft die Version unten in den Einstellungen.
+
+Versionsnummer: Die erste Zahl steigt nur bei einem gemeinsam beschlossenen Meilenstein, die zweite pro Arbeitstag, die dritte pro Veröffentlichung am selben Tag.
+
+## Testen
+
+Im Repository liegen keine automatischen Tests. Nach Änderungen die App über einen lokalen Webserver (nicht per Doppelklick, sonst fehlt der Service Worker) im Handyformat durchspielen, mit erfundenen Daten. Mindestens prüfen: Start ohne Fehler in der Konsole, der geänderte Ablauf, Neuladen, Sicherung exportieren und wieder importieren.
