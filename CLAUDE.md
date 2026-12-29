@@ -37,6 +37,11 @@ Aufbau, Datenspeicher und Änderungsverlauf stehen in `README.md`.
 - **Hell und Dunkel** (Max, 29.12.2026): Die App kann beides, wählbar in den Einstellungen unter „Darstellung“: Automatisch (folgt dem Handy, voreingestellt), Hell, Dunkel. Technik in `js/theme.js`, Farben in `css/style.css`. Ändert sich ein `--bg`, auch `AREA_BG` in `theme.js` anpassen.
 - Dunkle Farben: Habits Olivgrün, Gym Anthrazit mit Stahlgrau, Schlaf warmes Glutbraun mit Kerzenorange, Planner Ocker-Orange. Sie bleiben, wie sie sind.
 - Helle Farben, Entwurf „Papier“ (Max, 29.12.2026): Hintergrund mit einem Hauch der Bereichsfarbe, weiße Karten, dunklere Hauptfarben.
+- Ruhige Formen in Hell und Dunkel (Max, 29.12.2026, Entwurf „Liste“):
+  - Gleichartige Einträge liegen zusammen auf einer Fläche, getrennt durch feine Linien (`--hair`), nicht als einzelne Karten.
+  - Flächen und Abstand statt Rahmen: Eingaben und Nebenknöpfe mit `--fill`, Karten mit `--lift`.
+  - Kräftige Bereichsfarbe nur für die wichtigste Schaltfläche und Erledigtes. Ausgewähltes bekommt `--soft` mit `--on-soft`. Der Umschalter der Teilbereiche geht über die volle Breite und ist neutral (`--thumb`).
+  - Schriftstärke 400 für Einträge, 500 für Titel und Überschriften. Fett nur für kleine Markierungen.
 - Schrift: überall die Systemschrift über `--font` (Max, 29.12.2026), nichts von fremden Servern laden.
 - Uhrzeiten immer 24 Stunden, Gewichte immer kg.
 - Löschen, Verwerfen und Entfernen immer über `twoStep`: erster Tipp wird rot, zweiter führt aus, ein Tipp daneben bricht ab. Leicht umkehrbare Aktionen bekommen keine Bestätigung.

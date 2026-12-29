@@ -234,3 +234,6 @@ oder Trainings-CSV).
 
 ### 2.14.8
 - Schlaf: Nacht „Ohne Wecker" unter „Gute Nacht". Nach 5 Stunden fragt Maximize, ob du schon wach bist (`open` in der laufenden Nacht, `wake` ist dann der Zeitpunkt der Frage). „Noch nicht" verschiebt die Frage um eine Stunde. In der Android-App kommt sie auch als stumme Benachrichtigung.
+
+### 2.14.9
+- Ruhigeres Aussehen in Hell und Dunkel: Listen liegen auf einer gemeinsamen Fläche mit feinen Linien, fast alle Rahmen sind weg, Schrift und Umschalter sind leichter. An Daten und Bedienung ändert sich nichts.

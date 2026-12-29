@@ -1,11 +1,11 @@
 {
- "version": "2.14.8",
+ "version": "2.14.9",
  "android": 1,
  "files": [
   {
    "to": "index.html",
    "from": "app/update/index.html",
-   "sha256": "bebc16963d342aafc84ed891ff8826d49e29daf2cab7e1190329436b4c4f9a2a"
+   "sha256": "8d06ca90f3350fd9348027314d9403de91168569eaf1c355f1f83081f6d9d5f5"
   },
   {
    "to": "native.js",
@@ -20,7 +20,7 @@
   {
    "to": "css/style.css",
    "from": "css/style.css",
-   "sha256": "52cbafb54d172a22ddd86070bf393bb1a9d7b04142594aaa82a52cba84b637bf"
+   "sha256": "8ca602f3a368d398558fcb6927f7ff4d44eabd973e95be5e6583003cb73e2ee7"
   },
   {
    "to": "js/backup.js",
@@ -30,7 +30,7 @@
   {
    "to": "js/core.js",
    "from": "js/core.js",
-   "sha256": "eaca8a4d7442fe84640154800667f51d99e669216d5ab7cba4791b5aba5ab94d"
+   "sha256": "98baa1330744b8359728a34f548eda0eac9dd70ad0c3845620f47b119c399c0a"
   },
   {
    "to": "js/gym-data.js",
