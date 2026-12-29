@@ -48,7 +48,7 @@ Bis zum Datenumzug (Etappe 3) bleibt die Web-App die Hauptversion. Die Android-A
 ### 4. Was nur eine echte App kann
 - [x] **Erinnerungen** für Aufgaben und Notizen. Auf dem Handy geprüft (Max, 29.12.2026).
 - [x] **Pausenton im Gym** bei gesperrtem Handy, über einen Dienst, der nur während der Pause läuft. Auf dem Handy geprüft (Max, 29.12.2026).
-- [x] **Spracheingabe** in der Android-App über einen eigenen Zusatz (`SprachePlugin`) und Auswertung mit KI (`server/worker.js`). Auf dem Handy noch zu prüfen.
+- [x] **Spracheingabe** in der Android-App über einen eigenen Zusatz (`SprachePlugin`) und Auswertung mit KI (`server/worker.js`). Auf dem Handy geprüft (Max, 29.12.2026).
 - [ ] **Widgets** für den Startbildschirm. Welche zuerst, ist offen.
 
 ### 5. Danach: neue Funktionen
