@@ -163,3 +163,6 @@ oder Trainings-CSV).
 ### 2.14.1
 - Morgens heißt die Frage jetzt „Um 7:00 aufgestanden?".
 - Nur in der Android-App: Die Frage kommt zur Weckzeit zusätzlich als stumme Benachrichtigung. „Ja" speichert die Nacht, „Andere Zeit" öffnet die Zeitauswahl.
+
+### 2.14.2
+- Schlaf: Unter 20 Minuten oder über 24 Stunden erscheint jetzt der wirkliche Grund statt „Speicher voll?". Eine Nacht lässt sich bei der Morgenfrage auch verwerfen.

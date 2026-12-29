@@ -53,6 +53,17 @@ function getDraft() {
   return sleep.draft;
 }
 
+// Warum sich die laufende Nacht mit dieser Aufstehzeit nicht speichern lässt ('' = passt).
+// Die Grenzen sind dieselben wie bei der Prüfung in sanitizeSleep.
+function nightLengthError(wakeMs) {
+  const m = nightMinutes({ bed: fmtDT(new Date(sleepActive.bed)), wake: fmtDT(new Date(wakeMs)) });
+  if (m < 0) return 'Die Aufwachzeit muss nach dem Einschlafen liegen.';
+  if (m < 20) return 'Das ' + (m === 1 ? 'war nur 1 Minute' : 'waren nur ' + m + ' Minuten') + ' Schlaf. Gespeichert wird ab 20 Minuten.';
+  if (m > 1440) return 'Das wären mehr als 24 Stunden Schlaf. Bitte wähle eine andere Zeit.';
+  return '';
+}
+function discardNight() { sleepActive = null; saveSleepActive(); sleepState.askEdit = false; sleepState.asked = false; renderSleep(); }
+
 function finishNight(wakeMs, how) {
   if (!sleepActive) return null;
   const dr = getDraft();
@@ -228,7 +239,7 @@ function wakeCardHtml() {
   return '<div class="stats-title" style="margin-top:20px;">Guten Morgen</div>'
     + '<div class="night-card"><p style="margin:0 0 12px;font-size:16px;">Um <b>' + a.time + '</b> aufgestanden?</p>'
     + (edit ? '<label class="ne-label" for="wakeTimeInline">Wann bist du aufgewacht?</label><input type="text" readonly id="wakeTimeInline" class="time-input tp" data-tp="time" data-title="Aufgewacht um" value="' + a.time + '" aria-label="Aufwachzeit" /><p class="status error" id="wakeMsgInline" role="alert"></p>'
-        + '<div class="end-row"><button type="button" class="btn" data-act="s-wake-back">Zurück</button><button type="button" class="btn" data-act="s-wake-now">Jetzt</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-save">Speichern</button></div>'
+        + '<div class="end-row"><button type="button" class="btn" data-act="s-wake-back">Zurück</button><button type="button" class="btn danger" data-act="s-wake-discard">Verwerfen</button><button type="button" class="btn" data-act="s-wake-now">Jetzt</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-save">Speichern</button></div>'
       : '<div class="end-row" style="margin-top:6px;"><button type="button" class="btn" data-act="s-wake-no">Nein, andere Zeit</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-yes">Ja</button></div>')
     + '</div>';
 }
@@ -265,6 +276,7 @@ function openWakeSheet(edit) {
 function showWakeEdit(edit) {
   document.getElementById('wakeEdit').hidden = !edit;
   document.getElementById('wakeNow').hidden = !edit;
+  document.getElementById('wakeDiscard').hidden = !edit;
   document.getElementById('wakeNo').hidden = edit;
   document.getElementById('wakeYes').textContent = edit ? 'Speichern' : 'Ja';
 }
@@ -285,14 +297,14 @@ function saveWake(timeStr, useNow) {
   let wakeMs = a.wake, how = 'ok';
   if (useNow) {
     wakeMs = Date.now(); how = 'edit';
-    if (wakeMs - a.bed < 20 * 60000) return 'Die Aufwachzeit muss nach dem Einschlafen liegen.';
   } else if (timeStr && timeStr !== a.time) {
     if (!TIME_RE.test(timeStr)) return 'Bitte gib eine Uhrzeit an.';
     const d = new Date(a.wake);
     d.setHours(+timeStr.slice(0, 2), +timeStr.slice(3, 5), 0, 0);
     wakeMs = d.getTime(); how = 'edit';
-    if (wakeMs - a.bed < 20 * 60000) return 'Die Aufwachzeit muss nach dem Einschlafen liegen.';
   }
+  const bad = nightLengthError(wakeMs);
+  if (bad) return bad;
   const n = finishNight(wakeMs, how);
   if (!n) return 'Das Speichern hat nicht geklappt (Speicher voll?).';
   sleepState.openId = null;
@@ -304,8 +316,9 @@ function saveWake(timeStr, useNow) {
 document.getElementById('wakeYes').addEventListener('click', () => {
   const editing = !document.getElementById('wakeEdit').hidden;
   const msg = saveWake(editing ? document.getElementById('wakeTime').value : null);
-  if (msg) document.getElementById('wakeMsg').textContent = msg; else wakeSheet.close();
+  if (msg) { showWakeEdit(true); document.getElementById('wakeMsg').textContent = msg; } else wakeSheet.close();
 });
+document.getElementById('wakeDiscard').addEventListener('click', (e) => { if (twoStep(e.currentTarget, 'Sicher?')) { discardNight(); wakeSheet.close(); } });
 document.getElementById('wakeNow').addEventListener('click', () => {
   const msg = saveWake(null, true);
   if (msg) document.getElementById('wakeMsg').textContent = msg; else wakeSheet.close();
@@ -341,8 +354,9 @@ sleepEl.addEventListener('click', (e) => {
   }
   else if (act === 's-alarms') window.MaximizeApp.showAlarms().then(ok => { if (!ok) showToast('Die Uhr-App ließ sich nicht öffnen.', 4000); });
   else if (act === 's-cancel') { if (twoStep(b, 'Wirklich abbrechen?')) { const on = alarmStillOn(sleepActive); sleepActive = null; saveSleepActive(); renderSleep(); if (on) showToast(on, 8000); } }
-  else if (act === 's-up') { const on = alarmStillOn(sleepActive), n = finishNight(Date.now(), 'edit'); if (n) { showToast('<b>Nacht gespeichert</b><br />' + fmtDur(nightMinutes(n)) + ' Schlaf' + (on ? '<br />' + on : ''), on ? 8000 : 4000); renderSleep(); } }
-  else if (act === 's-wake-yes') saveWake(null);
+  else if (act === 's-up') { const bad = nightLengthError(Date.now()); if (bad) { showToast(bad, 5000); return; } const on = alarmStillOn(sleepActive), n = finishNight(Date.now(), 'edit'); if (n) { showToast('<b>Nacht gespeichert</b><br />' + fmtDur(nightMinutes(n)) + ' Schlaf' + (on ? '<br />' + on : ''), on ? 8000 : 4000); renderSleep(); } }
+  else if (act === 's-wake-yes') { const m = saveWake(null); if (m) { sleepState.askEdit = true; renderSleep(); document.getElementById('wakeMsgInline').textContent = m; } }
+  else if (act === 's-wake-discard') { if (twoStep(b, 'Sicher?')) discardNight(); }
   else if (act === 's-wake-no') { sleepState.askEdit = true; renderSleep(); }
   else if (act === 's-wake-back') { sleepState.askEdit = false; renderSleep(); }
   else if (act === 's-wake-now') { const m = saveWake(null, true); if (m) document.getElementById('wakeMsgInline').textContent = m; }
