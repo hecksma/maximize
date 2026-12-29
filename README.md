@@ -255,3 +255,6 @@ oder Trainings-CSV).
 - Schlaf, nur Android-App: „Nacht messen“ unter „Gute Nacht“ (`measure`). Über Nacht wird je Minute gezählt, wie viele Sekunden Bewegung zu hören war (`sound` in der Nacht, etwa 0,5 KB). Der Ton wird nicht gespeichert. Die Nacht zeigt daraus eine Kurve mit „ruhig“ und „unruhig“. Die Schwelle (`RESTLESS_SEC`) ist vorläufig. Schlafphasen wie REM erkennt das nicht.
 - Android-App: Beim Öffnen in Hell blitzt der Hintergrund nicht mehr dunkel auf.
 - Für beides ist einmal eine neue Installationsdatei nötig. Ältere Fassungen bekommen das Update trotzdem, dort fehlt nur die Auswahl. `ANDROID_STAND` bleibt deshalb bei 1.
+
+### 2.14.13
+- Schlaf aufgeräumt: Auf „Gute Nacht“ ist die große Uhrzeit selbst das Eingabefeld, darunter stehen ruhige Zeilen statt einzelner Felder. Vorwecker, Notizen und „Krank?“ sind eingeklappt. Bei einer Nacht stehen Dauer und Zeiten nur noch einmal. Alle Funktionen bleiben.

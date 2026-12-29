@@ -1267,12 +1267,41 @@ html, body { overscroll-behavior-y: contain; }
 .chip[aria-pressed="true"] small { color: inherit; }
 .newtag-row { display: flex; gap: 8px; margin-top: 10px; }
 .newtag-row .text-input { margin: 0; flex: 1; }
-.sleeping { text-align: center; }
-.sleeping .ne-label { text-align: left; }
 .pre-up { width: 100%; }
-.wake-mode { margin-bottom: 16px; }
-.sleeping .pre-up { margin-top: 16px; }
-.big-time { font-family: var(--font); font-weight: 500; font-size: 56px; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--accent); }
+.big-time { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: center; font-family: var(--font); font-weight: 400; letter-spacing: -0.02em; font-size: 60px; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--accent); }
+input.big-time { cursor: pointer; }
+.pre-up { margin-bottom: 8px; }
+
+/* Schlaf: ruhige Zeilen statt einzelner Felder */
+.tonight { margin-top: 16px; padding-bottom: 18px; }
+.wake-label { display: block; text-align: center; font-size: 13px; color: var(--muted); }
+.wake-plan { text-align: center; margin: 2px 0 14px; }
+.no-alarm { text-align: center; margin: 6px 0 14px; }
+.cycles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.cycles .chip { padding: 6px 8px; border-radius: var(--radius-control); color: var(--text); font-variant-numeric: tabular-nums; }
+.cycles .chip small { display: block; margin: 1px 0 0; font-size: 11px; }
+.row-list { margin-top: 12px; }
+.tonight .row-list { margin-top: 0; }
+.row-line, .row-fold > summary { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 6px 0; font-size: 16px; border-top: 1px solid var(--hair); }
+.row-fold > summary { list-style: none; cursor: pointer; }
+.row-fold > summary::-webkit-details-marker { display: none; }
+.row-fold > summary::after, .row-btn::after { content: ''; flex-shrink: 0; width: 8px; height: 8px; margin: 0 4px; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); transition: transform .2s; }
+.row-fold[open] > summary::after { transform: rotate(45deg); }
+.row-btn { border-width: 1px 0 0; background: none; color: var(--text); font-family: inherit; text-align: left; cursor: pointer; }
+.row-name { flex: 1 1 auto; min-width: 0; }
+.row-sub { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.row-val { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+.row-count { color: var(--accent); font-size: 15px; font-variant-numeric: tabular-nums; }
+.row-body { padding: 2px 0 14px; }
+.row-body > .row-fold { margin: 12px 0 -14px; }
+.row-body > .hint { margin: 0 0 8px; }
+.row-body > .chips + .hint { margin: 8px 0 0; }
+.row-note { flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.row-note p { margin: 0; }
+.row-note p + p { margin-top: 4px; }
+.row-line .tool-btn { flex-shrink: 0; }
+.btn.wide { width: 100%; margin-top: 10px; }
+.night-card .end-row { margin: 12px 0 0; }
 .leg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 10px; vertical-align: -1px; }
 .leg-ok { background: var(--done); margin-left: 0; }
 .leg-part { background: rgba(var(--done-rgb), 0.45); }
@@ -1323,20 +1352,7 @@ html, body { overscroll-behavior-y: contain; }
 .goal-chart.dense .bar-label { font-size: 11px; overflow: visible; white-space: nowrap; }
 .cal-day.partial { background: color-mix(in srgb, var(--done) calc(var(--part, 50%) * 0.45), transparent); border-color: transparent; color: var(--text); }
 
-/* Zeiten einer Nacht, mit dem Ändern-Knopf direkt daneben */
-.time-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; margin-bottom: 4px; background: rgba(var(--tint), 0.05); border-radius: var(--radius-control); }
-.tl-text { font-size: 16px; display: flex; flex-direction: column; gap: 1px; }
-.tl-text b { font-weight: 500; font-variant-numeric: tabular-nums; }
-.tl-sub { font-size: 12px; color: var(--muted); }
-.time-line .tool-btn { flex-shrink: 0; }
 /* Krankheit: eingeklappt, bis man sie braucht */
-.sick-box { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
-.sick-box summary { list-style: none; cursor: pointer; padding: 10px 0; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; color: var(--muted); min-height: 44px; }
-.sick-box summary::-webkit-details-marker { display: none; }
-.sick-box summary::after { content: '▾'; margin-left: auto; transition: transform .2s; }
-.sick-box[open] summary::after { transform: rotate(180deg); }
-.sick-box[open] summary { color: var(--text); }
-.sick-count { color: var(--accent); }
 
 /* Notizen und Symptome bearbeiten */
 .tag-editor { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
@@ -1368,14 +1384,6 @@ html, body { overscroll-behavior-y: contain; }
 .cal-day.slip { background: color-mix(in srgb, var(--danger) 22%, transparent); border-color: var(--danger); color: var(--danger-text); font-weight: 600; }
 
 /* Notizen für die kommende Nacht: eingeklappt, bis man sie braucht */
-.draft-box { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; text-align: left; }
-.draft-box > summary { list-style: none; cursor: pointer; padding: 10px 0; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; color: var(--muted); min-height: 44px; }
-.draft-box > summary::-webkit-details-marker { display: none; }
-.draft-box > summary::after { content: '▾'; margin-left: auto; transition: transform .2s; }
-.draft-box[open] > summary::after { transform: rotate(180deg); }
-.draft-box[open] > summary { color: var(--text); }
-.draft-opt { font-weight: 400; font-size: 12px; }
-.sleeping .draft-box .chips { justify-content: flex-start; }
 
 
 /* ---- Planner ---- */

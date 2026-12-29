@@ -1,11 +1,11 @@
 {
- "version": "2.14.12",
+ "version": "2.14.13",
  "android": 1,
  "files": [
   {
    "to": "index.html",
    "from": "app/update/index.html",
-   "sha256": "62bf730b962d308632bf52fa3d655b69db7c5506ac0eb584e96b59c2b03f445a"
+   "sha256": "7331ee12c29dbfd5bf1e75e1928a519bcd686298a569398521df56be6f1755c5"
   },
   {
    "to": "native.js",
@@ -20,7 +20,7 @@
   {
    "to": "css/style.css",
    "from": "css/style.css",
-   "sha256": "90f4c7989d668efcc344c12c24be4fa24a266e6cd5b5d07b2a0a1898e4d16ad3"
+   "sha256": "d2d3654d10892578a1c02be217d13e46adaec7dc34c6a4924cdd50dda5392ecb"
   },
   {
    "to": "js/backup.js",
@@ -30,7 +30,7 @@
   {
    "to": "js/core.js",
    "from": "js/core.js",
-   "sha256": "f9dccfacafe03e8d230f404569cb36d54ed525601945f8a34a22b3e6c1d41597"
+   "sha256": "740265cb907309ac434b25d70efa314b28593586ba4aaafd9de8437ff545b3f6"
   },
   {
    "to": "js/gym-data.js",
@@ -115,12 +115,12 @@
   {
    "to": "js/sleep-data.js",
    "from": "js/sleep-data.js",
-   "sha256": "4a3fb666014cd2f2c70129db3128e730c7d9b47caed33af368c4c8fe425ea1bb"
+   "sha256": "3d2de7686838963b255e28671f819dab3c0f095c3930fcad732f3cbe8545d0e9"
   },
   {
    "to": "js/sleep-view.js",
    "from": "js/sleep-view.js",
-   "sha256": "194562d7668be194ef7bd005b43b5338a33bcb258b0b562ae5f5ffb0f347fc36"
+   "sha256": "665aa985967eafafb7dd896dcdb451c83d5ec71709fb218178ce50907aeec70d"
   },
   {
    "to": "js/stats.js",

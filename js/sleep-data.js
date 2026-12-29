@@ -29,7 +29,7 @@ const PRE_CHOICES = [5, 10, 15], PRE_MAX = 120; // Vorwecker in Minuten
 let sleep = { nights: [], draft: null, tags: DEFAULT_TAGS.slice(), sickTags: DEFAULT_SICK.slice(), goalMin: 480, preMin: 0 /* Vorwecker, 0 = aus */, measure: false /* Nacht per Mikrofon messen */, wakeByWeekday: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '07:00'] };
 let sleepActive = null;
 // Was gerade angezeigt wird (nur im Speicher der Seite)
-const sleepState = { page: 'main', tab: 'night', calMonth: null, calSel: null, openId: null, shown: 14, draftWake: null, askEdit: false, preEdit: false, noAlarm: false, newTagFor: null, newTagKind: 'tag', sickOpen: null, draftOpen: false, asked: false };
+const sleepState = { page: 'main', tab: 'night', calMonth: null, calSel: null, openId: null, shown: 14, draftWake: null, askEdit: false, preEdit: false, noAlarm: false, newTagFor: null, newTagKind: 'tag', sickOpen: null, notesOpen: null, preOpen: false, draftOpen: false, asked: false };
 
 // Datum und Uhrzeit als Text ("2026-10-25T23:10") und zurück. Immer in deiner Ortszeit.
 function parseDT(s) { return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16)); }

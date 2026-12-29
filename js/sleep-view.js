@@ -161,18 +161,15 @@ async function setMeasure(on) {
 
 function measureHtml() {
   if (!canMeasure()) return '';
-  const btn = (v, text) => '<button type="button" data-act="s-measure" data-v="' + v + '" aria-pressed="' + (sleep.measure === !!v) + '">' + text + '</button>';
-  return '<div class="ne-label">Nacht messen <span>nur wenn du allein schläfst</span></div>'
-    + '<div class="seg" role="group" aria-label="Nacht messen">' + btn(0, 'Aus') + btn(1, 'An') + '</div>'
-    + (sleep.measure ? '<p class="hint" style="margin:8px 0 0;">Leg das Handy ans Ladekabel und neben das Kopfkissen. Der Ton wird nicht gespeichert.</p>' : '');
+  return switchRowHtml('s-measure', sleep.measure, sleep.measure ? 0 : 1, 'Nacht messen', sleep.measure ? 'Handy ans Ladekabel, neben das Kissen' : 'Nur wenn du allein schläfst');
 }
 
 function soundStateHtml() {
   const s = sleepActive && sleepActive.sound;
   if (!s) return '';
-  const text = s === 'on' ? 'Die Nacht wird gemessen. Lass das Handy am Ladekabel.' : s === 'off' ? 'Die Messung ist beendet.' : 'Die Messung konnte nicht starten. Der Wecker ist davon nicht betroffen.';
-  return '<p class="hint" style="margin:16px 0 0;">' + text + '</p>'
-    + (s === 'on' ? '<button type="button" class="tool-btn" data-act="s-measure-stop" style="margin-top:10px;">Messung beenden</button>' : '');
+  const text = s === 'on' ? 'Die Nacht wird gemessen.' : s === 'off' ? 'Die Messung ist beendet.' : 'Die Messung konnte nicht starten. Der Wecker ist davon nicht betroffen.';
+  return '<div class="row-line"><span class="row-note">' + text + '</span>'
+    + (s === 'on' ? '<button type="button" class="tool-btn" data-act="s-measure-stop" aria-label="Messung beenden">Beenden</button>' : '') + '</div>';
 }
 
 // Ab so vielen Sekunden Bewegung in 10 Minuten gilt der Abschnitt als unruhig. Vorläufiger Wert:
@@ -222,45 +219,47 @@ function soundHtml(n) {
   return head + ' <span>' + Math.round(100 * calm / got.length) + ' % ruhig</span></div>'
     + '<svg class="chart-svg sound-chart" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Bewegung in der Nacht. Antippen zeigt Werte.">'
     + '<line x1="0" y1="' + base + '" x2="' + W + '" y2="' + base + '" stroke="var(--line)"/>' + bars + labels + '</svg>'
-    + '<p class="stats-note" style="margin:4px 2px 0;"><span class="leg" style="margin-left:0;background:var(--muted);opacity:0.5"></span> ruhig <span class="leg" style="background:var(--accent)"></span> unruhig' + (got.length < blocks.length ? ' · Lücken wurden nicht gemessen' : '') + '</p>';
+    + (got.length < blocks.length ? '<p class="stats-note" style="margin:2px 0 0;">Lücken wurden nicht gemessen.</p>' : '');
 }
 
 // ---- Editor einer Nacht (Gefühl, Notizen, Zeiten) ----
 
-// Notiz-Knöpfe und der eingeklappte Bereich "Krank?" (für eine Nacht oder für die kommende Nacht, nid = 'draft')
-function notesChipsHtml(src, nid) {
-  const chips = sleep.tags.map((t, i) => '<button type="button" class="chip" data-act="s-tag" data-id="' + nid + '" data-ti="' + i + '" aria-pressed="' + src.tags.includes(t) + '">' + escapeHtml(t) + '</button>').join('');
-  const sickChips = sleep.sickTags.map((t, i) => '<button type="button" class="chip" data-act="s-sick" data-id="' + nid + '" data-ti="' + i + '" aria-pressed="' + src.sick.includes(t) + '">' + escapeHtml(t) + '</button>').join('');
-  const newRow = (kind) => sleepState.newTagFor === nid && sleepState.newTagKind === kind
-    ? '<div class="newtag-row"><input type="text" class="text-input" id="newTagInput" maxlength="24" placeholder="' + (kind === 'sick' ? 'z. B. Migräne …' : 'z. B. Sport, Reise …') + '" aria-label="Neue Notiz" /><button type="button" class="btn primary" data-act="s-addtag" data-id="' + nid + '">Hinzufügen</button></div>' : '';
-  return '<div class="chips wrap">' + chips + '<button type="button" class="chip add" data-act="s-newtag" data-kind="tag" data-id="' + nid + '">+ Neu</button></div>'
-    + newRow('tag')
-    + '<details class="sick-box" data-sick="' + nid + '"' + (src.sick.length || sleepState.sickOpen === nid ? ' open' : '') + '><summary>Krank?' + (src.sick.length ? '<span class="sick-count">' + src.sick.length + '</span>' : '') + '</summary>'
-    +   '<div class="chips wrap">' + sickChips + '<button type="button" class="chip add" data-act="s-newtag" data-kind="sick" data-id="' + nid + '">+ Neu</button></div>'
-    +   newRow('sick')
-    + '</details>';
+// Eine aufklappbare Zeile. count = wie viel darin schon angehakt ist
+const foldHtml = (attr, open, name, count, body) => '<details class="row-fold" ' + attr + (open ? ' open' : '') + '><summary><span class="row-name">' + name + '</span>'
+  + (count ? '<span class="row-count">' + count + '</span>' : '') + '</summary><div class="row-body">' + body + '</div></details>';
+// Zeile mit Schalter. next = Wert, den ein Tipp setzt
+const switchRowHtml = (act, on, next, name, sub) => '<div class="row-line"><span class="row-name" id="' + act + '-l">' + name + (sub ? '<span class="row-sub">' + sub + '</span>' : '') + '</span>'
+  + '<button type="button" role="switch" class="switch" data-act="' + act + '" data-v="' + next + '" aria-checked="' + on + '" aria-labelledby="' + act + '-l"><span class="knob"></span></button></div>';
+
+// Notiz-Knöpfe und Symptome (für eine Nacht oder für die kommende Nacht, nid = 'draft')
+function chipListHtml(src, nid, kind) {
+  const sick = kind === 'sick', own = sick ? src.sick : src.tags;
+  const chips = (sick ? sleep.sickTags : sleep.tags).map((t, i) => '<button type="button" class="chip" data-act="' + (sick ? 's-sick' : 's-tag') + '" data-id="' + nid + '" data-ti="' + i + '" aria-pressed="' + own.includes(t) + '">' + escapeHtml(t) + '</button>').join('');
+  return '<div class="chips wrap">' + chips + '<button type="button" class="chip add" data-act="s-newtag" data-kind="' + kind + '" data-id="' + nid + '">+ Neu</button></div>'
+    + (sleepState.newTagFor === nid && sleepState.newTagKind === kind
+      ? '<div class="newtag-row"><input type="text" class="text-input" id="newTagInput" maxlength="24" placeholder="' + (sick ? 'z. B. Migräne …' : 'z. B. Sport, Reise …') + '" aria-label="Neue Notiz" /><button type="button" class="btn primary" data-act="s-addtag" data-id="' + nid + '">Hinzufügen</button></div>' : '');
 }
+const sickFoldHtml = (src, nid) => foldHtml('data-sick="' + nid + '"', sleepState.sickOpen === nid, 'Krank?', src.sick.length, chipListHtml(src, nid, 'sick'));
 
 // Eingeklappter Bereich für die kommende Nacht (auf der Seite "Gute Nacht" und während der Nacht)
 function draftBoxHtml() {
   const d = getDraft();
-  const count = d.tags.length + d.sick.length;
-  return '<details class="draft-box" data-draft="1"' + (sleepState.draftOpen || sleepState.newTagFor === 'draft' ? ' open' : '') + '><summary>Was war heute?'
-    + (count ? '<span class="sick-count">' + count + '</span>' : '<span class="draft-opt">optional</span>') + '</summary>'
-    + notesChipsHtml(d, 'draft') + '</details>';
+  return foldHtml('data-draft="1"', sleepState.draftOpen || sleepState.newTagFor === 'draft', 'Was war heute?', d.tags.length + d.sick.length,
+    chipListHtml(d, 'draft', 'tag') + sickFoldHtml(d, 'draft'));
 }
 
+// Dauer und Uhrzeiten stehen schon in der Überschrift der Nacht, deshalb hier nicht noch einmal
 function nightEditorHtml(n) {
   const nid = escapeHtml(n.id);
   return '<div class="night-ed">'
-    + '<div class="time-line"><span class="tl-text"><span><b>' + clockText(parseDT(n.bed)) + '</b> bis <b>' + clockText(parseDT(n.wake)) + '</b> Uhr</span><span class="tl-sub">' + fmtDur(nightMinutes(n)) + ' Schlaf</span></span>'
-    +   '<button type="button" class="tool-btn" data-act="s-times" data-id="' + nid + '">Zeiten ändern</button></div>'
     + soundHtml(n)
-    + '<div class="ne-label">Wie fühlst du dich? <span>1 = müde, 5 = fit</span></div>'
-    + '<div class="chips wrap">' + [1, 2, 3, 4, 5].map(v => '<button type="button" class="chip" data-act="s-rate" data-id="' + nid + '" data-v="' + v + '" aria-pressed="' + (n.rating === v) + '">' + v + '</button>').join('') + '</div>'
-    + '<div class="ne-label">Notizen zur Nacht <span>optional · lange drücken zum Bearbeiten</span></div>'
-    + notesChipsHtml(n, nid)
-    + '</div>';
+    + '<div class="ne-label">Wie fühlst du dich? <span>1 müde, 5 fit</span></div>'
+    + '<div class="seg" role="group" aria-label="Gefühl">' + [1, 2, 3, 4, 5].map(v => '<button type="button" data-act="s-rate" data-id="' + nid + '" data-v="' + v + '" aria-pressed="' + (n.rating === v) + '">' + v + '</button>').join('') + '</div>'
+    + '<div class="row-list">'
+    + foldHtml('data-notes="' + nid + '"', sleepState.notesOpen === nid || (sleepState.newTagFor === nid && sleepState.newTagKind === 'tag'), 'Notizen', n.tags.length, chipListHtml(n, nid, 'tag') + '<p class="hint">Lange drücken zum Bearbeiten.</p>')
+    + sickFoldHtml(n, nid)
+    + '<button type="button" class="row-line row-btn" data-act="s-times" data-id="' + nid + '"><span class="row-name">Zeiten ändern</span></button>'
+    + '</div></div>';
 }
 
 function nightItemHtml(n) {
@@ -309,21 +308,27 @@ function renderSleep() {
 
 function planLineText(timeStr) {
   const w = nextWake(timeStr, Date.now());
-  const mins = Math.round((w.getTime() - Date.now()) / 60000);
-  const at = preWakeAt(w.getTime(), sleep.preMin);
-  return dayLong(fmt(w)) + ' · bis dahin ' + fmtDur(mins)
-    + (!sleep.preMin ? '' : at ? ' · Vorwecker um ' + clockText(new Date(at)) : ' · zu kurz für den Vorwecker');
+  return dayShort(fmt(w)) + ' · noch ' + fmtDur(Math.round((w.getTime() - Date.now()) / 60000));
+}
+function preValueText(timeStr) {
+  if (!sleep.preMin) return 'Aus';
+  const at = preWakeAt(nextWake(timeStr, Date.now()).getTime(), sleep.preMin);
+  return at ? 'um ' + clockText(new Date(at)) : 'Zeit zu kurz';
+}
+function showPlan(timeStr) {
+  document.getElementById('sleepPlan').textContent = planLineText(timeStr);
+  document.getElementById('preValue').textContent = preValueText(timeStr);
 }
 
 // Vorwecker: feste Werte oder eine eigene Minutenzahl
-function preWakeHtml() {
+function preWakeHtml(time) {
   const v = sleep.preMin, own = v > 0 && !PRE_CHOICES.includes(v), edit = sleepState.preEdit;
   const chip = (n, text) => '<button type="button" class="chip" data-act="s-pre" data-v="' + n + '" aria-pressed="' + (!edit && v === n) + '">' + text + '</button>';
-  return '<div class="ne-label">Vorwecker <span>Minuten vor der Weckzeit</span></div>'
-    + '<div class="chips wrap">' + chip(0, 'Aus') + PRE_CHOICES.map(n => chip(n, n)).join('')
+  return '<details class="row-fold" data-pre="1"' + (sleepState.preOpen || edit ? ' open' : '') + '><summary><span class="row-name">Vorwecker</span><span class="row-val" id="preValue">' + preValueText(time) + '</span></summary>'
+    + '<div class="row-body"><p class="hint">Minuten vor der Weckzeit</p><div class="chips wrap">' + chip(0, 'Aus') + PRE_CHOICES.map(n => chip(n, n)).join('')
     + '<button type="button" class="chip" data-act="s-pre-own" aria-pressed="' + (edit || own) + '">' + (own && !edit ? v : 'Eigene') + '</button></div>'
     + (edit ? '<div class="newtag-row"><input type="text" inputmode="numeric" class="text-input" id="preInput" maxlength="3" value="' + (own ? v : '') + '" placeholder="1 bis ' + PRE_MAX + '" aria-label="Minuten vor der Weckzeit" />'
-      + '<button type="button" class="btn primary" data-act="s-pre-save">Fertig</button></div><p class="status error" id="preMsg" role="alert"></p>' : '');
+      + '<button type="button" class="btn primary" data-act="s-pre-save">Fertig</button></div><p class="status error" id="preMsg" role="alert"></p>' : '') + '</div></details>';
 }
 function setPreMin(n) { sleep.preMin = n; sleepState.preEdit = false; saveSleep(); renderSleep(); }
 function savePreInput() {
@@ -337,42 +342,29 @@ function goodNightHtml() {
   const base = Date.now() + 15 * 60000; // etwa 15 Minuten zum Einschlafen
   const chips = [4, 5, 6].map(c => {
     const t = new Date(Math.ceil((base + c * 90 * 60000) / 300000) * 300000);
-    return '<button type="button" class="chip" data-act="s-cycle" data-time="' + clockText(t) + '">' + clockText(t) + ' <small>' + c + ' Zyklen</small></button>';
+    return '<button type="button" class="chip" data-act="s-cycle" data-time="' + clockText(t) + '">' + clockText(t) + '<small>' + c + ' Zyklen</small></button>';
   }).join('');
   const off = sleepState.noAlarm;
-  const mode = (v, text) => '<button type="button" data-act="s-mode" data-v="' + v + '" aria-pressed="' + (off === !!v) + '">' + text + '</button>';
-  return '<div class="stats-title" style="margin-top:20px;">Gute Nacht</div>'
-    + '<div class="night-card"><div class="seg wake-mode" role="group" aria-label="Wecker">' + mode(0, 'Mit Wecker') + mode(1, 'Ohne Wecker') + '</div>'
-    + (off ? '<p class="hint" style="margin:0 0 12px;">Es klingelt nichts. Ab ' + clockText(new Date(Date.now() + ASK_FIRST)) + ' fragt Maximize, ob du schon wach bist.</p>'
-      : '<label class="ne-label" for="sleepWake">Wecken um</label>'
-    + '<input type="text" readonly id="sleepWake" class="time-input tp" data-tp="time" data-title="Wecken um" value="' + time + '" aria-label="Weckzeit" />'
-    + '<p class="hint" id="sleepPlan" style="margin:8px 0 12px;">' + planLineText(time) + '</p>'
-    + '<div class="ne-label">Vorschlag nach Schlafzyklen <span>etwa 90 Minuten pro Zyklus</span></div>'
-    + '<div class="chips wrap">' + chips + '</div>'
-    + preWakeHtml())
-    + measureHtml()
-    + draftBoxHtml()
-    + '<div class="start-row" style="margin-top:16px;"><button type="button" class="btn primary" data-act="s-start">Gute Nacht</button></div></div>';
+  return '<div class="night-card tonight">'
+    + (off ? '<p class="hint no-alarm">Ab ' + clockText(new Date(Date.now() + ASK_FIRST)) + ' fragt Maximize leise, ob du schon wach bist.</p>'
+      : '<label class="wake-label" for="sleepWake">Wecken um</label>' + bigTimeHtml('sleepWake', time)
+        + '<p class="hint wake-plan" id="sleepPlan">' + planLineText(time) + '</p>'
+        + '<div class="cycles" role="group" aria-label="Vorschlag nach Schlafzyklen">' + chips + '</div>')
+    + '<div class="row-list">' + switchRowHtml('s-mode', !off, off ? 0 : 1, 'Wecker')
+    + (off ? '' : preWakeHtml(time)) + measureHtml() + draftBoxHtml() + '</div>'
+    + '<button type="button" class="btn primary wide" data-act="s-start">Gute Nacht</button></div>';
 }
+// Die große Uhrzeit ist selbst das Eingabefeld: Antippen öffnet die Auswahl
+const bigTimeHtml = (id, time) => '<input type="text" readonly id="' + id + '" class="big-time tp" data-tp="time" data-title="Wecken um" value="' + time + '" aria-label="Weckzeit ändern" />';
 
 function sleepingHtml() {
   const a = sleepActive;
-  if (a.open) return '<div class="stats-title" style="margin-top:20px;">Gute Nacht</div>'
-    + '<div class="night-card sleeping"><div class="big-time">' + clockText(new Date(a.bed)) + '</div>'
-    + '<p class="hint" id="sleepLeft" style="margin:0 0 12px;">' + sleepLeftText() + '</p>'
-    + '<div id="soundState">' + soundStateHtml() + '</div>'
-    + draftBoxHtml()
-    + '<div class="end-row"><button type="button" class="btn danger" data-act="s-cancel">Abbrechen</button>'
-    + '<button type="button" class="btn" data-act="s-up">Jetzt aufgestanden</button></div></div>';
-  return '<div class="stats-title" style="margin-top:20px;">Gute Nacht</div>'
-    + '<div class="night-card sleeping"><div class="big-time" id="sleepBig">' + a.time + '</div>'
-    + '<p class="hint" id="sleepLeft" style="margin:0 0 12px;">' + sleepLeftText() + '</p>'
-    + '<label class="ne-label" for="sleepWake2">Weckzeit ändern</label>'
-    + '<input type="text" readonly id="sleepWake2" class="time-input tp" data-tp="time" data-title="Wecken um" value="' + a.time + '" aria-label="Weckzeit" />'
-    + '<div id="alarmHint">' + alarmHintHtml() + '</div>'
-    + '<div id="soundState">' + soundStateHtml() + '</div>'
-    + draftBoxHtml()
-    + (a.preAt && Date.now() >= a.preAt ? '<button type="button" class="btn pre-up" data-act="s-up-pre">Um ' + preTime(a) + ' aufgestanden</button>' : '')
+  return '<div class="night-card tonight">'
+    + (a.open ? '<div class="big-time">' + clockText(new Date(a.bed)) + '</div>' : '<label class="wake-label" for="sleepWake2">Wecken um</label>' + bigTimeHtml('sleepWake2', a.time))
+    + '<p class="hint wake-plan" id="sleepLeft">' + sleepLeftText() + '</p>'
+    + '<div class="row-list">' + (a.open ? '' : '<div id="alarmHint">' + alarmHintHtml() + '</div>')
+    + '<div id="soundState">' + soundStateHtml() + '</div>' + draftBoxHtml() + '</div>'
+    + (a.preAt && Date.now() >= a.preAt ? '<button type="button" class="btn wide" data-act="s-up-pre">Um ' + preTime(a) + ' aufgestanden</button>' : '')
     + '<div class="end-row"><button type="button" class="btn danger" data-act="s-cancel">Abbrechen</button>'
     + '<button type="button" class="btn" data-act="s-up">Jetzt aufgestanden</button></div></div>';
 }
@@ -382,17 +374,17 @@ function alarmHintHtml() {
   const pre = preTime(a), preOk = !!pre && (a.preAlarms || []).slice(-1)[0] === pre;
   const sent = (a.preAlarms || []).concat(a.alarms || []);
   const old = sent.filter((t, i) => t !== a.time && t !== pre && sent.indexOf(t) === i);
-  let html = '<p class="hint" style="margin:16px 0 0;">' + (ok && preOk
+  let html = '<p>' + (ok && preOk
     ? 'Die Wecker für <b>' + pre + '</b> und <b>' + a.time + '</b> sind an die Uhr-App übergeben.'
     : !ok && pre && !preOk ? 'Vergiss nicht, die Wecker in der Uhr-App auf <b>' + pre + '</b> und <b>' + a.time + '</b> zu stellen.'
     : ok ? 'Der Wecker für <b>' + a.time + '</b> ist an die Uhr-App übergeben.'
     : 'Vergiss nicht, den Wecker in der Uhr-App auf <b>' + a.time + '</b> zu stellen.') + '</p>';
-  if (ok && pre && !preOk) html += '<p class="hint" style="margin:6px 0 0;">' + (preSending === a
+  if (ok && pre && !preOk) html += '<p>' + (preSending === a
     ? 'Der Vorwecker für <b>' + pre + '</b> folgt gleich.' : 'Stelle den Vorwecker dort bitte selbst auf <b>' + pre + '</b>.') + '</p>';
   // Android lässt Apps fremde Wecker nicht zuverlässig löschen, das bleibt Handarbeit
-  if (old.length) html += '<p class="hint" style="margin:6px 0 0;">Schalte dort ' + (old.length > 1 ? 'die' : 'den') + ' alten Wecker für <b>' + old.join(', ') + '</b> aus.</p>';
-  if (window.MaximizeApp) html += '<button type="button" class="tool-btn" data-act="s-alarms" style="margin-top:10px;">Wecker in der Uhr-App ansehen</button>';
-  return html;
+  if (old.length) html += '<p>Schalte dort ' + (old.length > 1 ? 'die' : 'den') + ' alten Wecker für <b>' + old.join(', ') + '</b> aus.</p>';
+  return '<div class="row-line"><div class="row-note">' + html + '</div>'
+    + (window.MaximizeApp ? '<button type="button" class="tool-btn" data-act="s-alarms" aria-label="Wecker in der Uhr-App ansehen">Ansehen</button>' : '') + '</div>';
 }
 // Übergibt die aktuelle Weckzeit an die Uhr-App (nur Android-App). Die eigentliche Weckzeit geht zuerst hin,
 // damit sie auch dann steht, wenn beim Vorwecker etwas dazwischenkommt.
@@ -431,7 +423,7 @@ function alarmStillOn(night) {
 function sleepLeftText() {
   const a = sleepActive, now = Date.now();
   if (a.open) return 'Eingeschlafen, ohne Wecker · ab ' + a.time + ' fragt Maximize, ob du wach bist';
-  return 'Eingeschlafen um ' + clockText(new Date(a.bed)) + ' · noch ' + fmtDur(Math.max(0, Math.round((a.wake - now) / 60000))) + ' bis zum Wecken';
+  return 'Seit ' + clockText(new Date(a.bed)) + ' · noch ' + fmtDur(Math.max(0, Math.round((a.wake - now) / 60000)));
 }
 
 function wakeCardHtml() {
@@ -559,7 +551,7 @@ sleepEl.addEventListener('click', (e) => {
   if (act === 's-cycle') {
     const inp = document.getElementById('sleepWake');
     inp.value = b.dataset.time; sleepState.draftWake = b.dataset.time;
-    document.getElementById('sleepPlan').textContent = planLineText(b.dataset.time);
+    showPlan(b.dataset.time);
   }
   else if (act === 's-pre') setPreMin(Number(b.dataset.v));
   else if (act === 's-pre-own') { sleepState.preEdit = true; renderSleep(); document.getElementById('preInput').focus(); }
@@ -656,7 +648,7 @@ sleepEl.addEventListener('keydown', (e) => {
 sleepEl.addEventListener('input', (e) => {
   if (e.target.id === 'sleepWake' && TIME_RE.test(e.target.value)) {
     sleepState.draftWake = e.target.value;
-    document.getElementById('sleepPlan').textContent = planLineText(e.target.value);
+    showPlan(e.target.value);
   }
 });
 sleepEl.addEventListener('change', (e) => {
@@ -667,7 +659,6 @@ sleepEl.addEventListener('change', (e) => {
     sleepActive.wake = w.getTime(); sleepActive.time = e.target.value;
     setPreAt(sleepActive); // der Vorwecker wandert mit
     saveSleepActive();
-    document.getElementById('sleepBig').textContent = sleepActive.time;
     document.getElementById('alarmHint').innerHTML = alarmHintHtml();
     syncMeasure();
     if ((sleepActive.alarms || []).slice(-1)[0] !== sleepActive.time) sendAlarm();
@@ -682,6 +673,11 @@ sleepEl.addEventListener('toggle', (e) => {
     else if (sleepState.openId === d.dataset.nid) sleepState.openId = null;
   }
   if (d.matches && d.matches('details[data-draft]')) sleepState.draftOpen = d.open;
+  if (d.matches && d.matches('details[data-pre]')) sleepState.preOpen = d.open;
+  if (d.matches && d.matches('details[data-notes]')) {
+    if (d.open) sleepState.notesOpen = d.dataset.notes;
+    else if (sleepState.notesOpen === d.dataset.notes) sleepState.notesOpen = null;
+  }
   if (d.matches && d.matches('details[data-sick]')) {
     if (d.open) sleepState.sickOpen = d.dataset.sick;
     else if (sleepState.sickOpen === d.dataset.sick) sleepState.sickOpen = null;
