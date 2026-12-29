@@ -9,7 +9,7 @@ Aufbau, Datenspeicher und Änderungsverlauf stehen in `README.md`.
 - **Keine persönlichen Daten ins Repository.** Es ist öffentlich. Gemeint sind vor allem Sicherungen (`maximize-sicherung-*.json`), Trainings-CSV und Screenshots mit echten Daten.
 - **Keine Schlüssel oder Passwörter ins Repository**, auch keine API-Schlüssel und keinen Signaturschlüssel der Android-App (`*.jks`, `*.keystore`).
 - **Keine Screenshots oder Testdateien committen.** Sie gehören in einen Ordner außerhalb des Repositorys.
-- **Nicht ungefragt auf `main` pushen.** Jeder Push auf `main` geht nach etwa einer Minute live auf Max' Handy. Auf einem Branch arbeiten und auf sein Okay warten.
+- **Nichts Unfertiges auf `main` pushen.** Jeder Push auf `main` geht nach etwa einer Minute live auf Max' Handy. Auf einem Branch arbeiten, bis die Sache fertig und getestet ist. Dann ohne Rückfrage veröffentlichen (Max, 29.12.2026) und ihm sagen, was neu ist.
 - **Keine bestehenden Daten gefährden.** Alte Sicherungen müssen immer ladbar bleiben.
 
 ## Zusammenarbeit mit Max
@@ -47,7 +47,7 @@ Aufbau, Datenspeicher und Änderungsverlauf stehen in `README.md`.
 
 1. Version an drei Stellen erhöhen: `APP_VERSION` in `js/core.js`, alle `?v=` in `index.html` und die Zahl in `CACHE` in `sw.js` (eigener Zähler, zum Beispiel `maximize-v49`). Fehlt eine davon, mischt das Handy alte und neue Dateien.
 2. Änderung unten in `README.md` eintragen.
-3. Nach Max' Okay auf `main` pushen.
+3. Ist die Sache fertig und getestet, auf `main` pushen. Eine Rückfrage ist nicht nötig. Danach prüfen, ob die Dateien richtig online sind.
 4. Gilt auch für die Android-App: vor dem Push in `app` einmal `npm run sync` ausführen und `app/update` mit einchecken. Sonst bekommt sie das Update nicht.
 5. Max schließt die App ganz, öffnet sie neu und prüft die Version unten in den Einstellungen.
 
