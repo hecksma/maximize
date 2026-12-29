@@ -15,6 +15,8 @@
   const WAKE_ACTIONS = { id: 'aufstehen', actions: [{ id: 'yes', title: 'Ja' }, { id: 'other', title: 'Andere Zeit' }] };
   const wakeActionsWithPre = (pre) => ({ id: 'aufstehen-vorwecker', actions: [WAKE_ACTIONS.actions[0], { id: 'early', title: 'Schon um ' + pre }, WAKE_ACTIONS.actions[1]] });
 
+  const AWAKE_ACTIONS = { id: 'schon-wach', actions: [{ id: 'yes', title: 'Ja, jetzt' }, { id: 'other', title: 'Andere Zeit' }, { id: 'later', title: 'Noch nicht' }] };
+
   // Damit style.css-Ergänzungen in app.css nur hier greifen
   document.documentElement.classList.add('app');
 
@@ -176,13 +178,18 @@
     // Fragt zur Weckzeit per Benachrichtigung „Um 7:00 aufgestanden?". Ohne Ton und Vibration, denn der Wecker klingelt schon.
     // Beim ersten Mal fragt Android nach der Erlaubnis. Ohne sie bleibt die Frage in der App.
     // pre = Uhrzeit des Vorweckers ('' = keiner), dann lässt sich auch diese Zeit direkt antippen.
-    async askAtWake(wake, time, pre) {
+    askAtWake(wake, time, pre) {
+      return this._askWake(wake, 'Um ' + time + ' aufgestanden?', 'Tippe auf „Ja“, um die Nacht zu speichern.', pre ? wakeActionsWithPre(pre) : WAKE_ACTIONS);
+    },
+    // Nacht ohne Wecker: fragt ab diesem Zeitpunkt, ob du wach bist. Ebenfalls stumm, damit sie dich nicht weckt.
+    askIfAwake(at) { return this._askWake(at, 'Schon wach?', '„Ja, jetzt“ speichert die Nacht mit der jetzigen Uhrzeit.', AWAKE_ACTIONS); },
+    async _askWake(wake, title, body, type) {
       try {
         await Notices.createChannel({ id: 'aufstehen', name: 'Aufstehen bestätigen', importance: 2, visibility: 1 });
-        await Notices.registerActionTypes({ types: pre ? [WAKE_ACTIONS, wakeActionsWithPre(pre)] : [WAKE_ACTIONS] });
+        await Notices.registerActionTypes({ types: [type] });
         await Notices.schedule({ notifications: [{
-          id: WAKE_NOTICE, title: 'Um ' + time + ' aufgestanden?', body: 'Tippe auf „Ja“, um die Nacht zu speichern.',
-          schedule: { at: new Date(wake), allowWhileIdle: true }, channelId: 'aufstehen', actionTypeId: pre ? 'aufstehen-vorwecker' : 'aufstehen',
+          id: WAKE_NOTICE, title, body,
+          schedule: { at: new Date(wake), allowWhileIdle: true }, channelId: 'aufstehen', actionTypeId: type.id,
           smallIcon: 'ic_stat_maximize', iconColor: '#E8A33D', extra: { wake }
         }] });
         // Wurde die Nacht beendet, während Android noch nach der Erlaubnis fragte?

@@ -11,6 +11,7 @@
 //   'manual' = von Hand nachgetragen.
 // Die laufende Nacht liegt separat: { bed: Zeitstempel, wake: Zeitstempel (geplant), time: 'HH:MM' }.
 // Mit Vorwecker zusätzlich pre (Minuten vor der Weckzeit) und preAt (sein Zeitstempel, fehlt, wenn die Zeit dafür nicht reicht).
+// Ohne Wecker steht open: true dabei. Dann ist wake keine Weckzeit, sondern der Zeitpunkt, ab dem Maximize fragt, ob du wach bist.
 // Erst wenn du am Morgen antwortest, wird daraus ein Eintrag in der Liste.
 
 const SLEEP_KEY = 'maximize-sleep';
@@ -24,7 +25,7 @@ const PRE_CHOICES = [5, 10, 15], PRE_MAX = 120; // Vorwecker in Minuten
 let sleep = { nights: [], draft: null, tags: DEFAULT_TAGS.slice(), sickTags: DEFAULT_SICK.slice(), goalMin: 480, preMin: 0 /* Vorwecker, 0 = aus */, wakeByWeekday: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '07:00'] };
 let sleepActive = null;
 // Was gerade angezeigt wird (nur im Speicher der Seite)
-const sleepState = { page: 'main', tab: 'night', calMonth: null, calSel: null, openId: null, shown: 14, draftWake: null, askEdit: false, preEdit: false, newTagFor: null, newTagKind: 'tag', sickOpen: null, draftOpen: false, asked: false };
+const sleepState = { page: 'main', tab: 'night', calMonth: null, calSel: null, openId: null, shown: 14, draftWake: null, askEdit: false, preEdit: false, noAlarm: false, newTagFor: null, newTagKind: 'tag', sickOpen: null, draftOpen: false, asked: false };
 
 // Datum und Uhrzeit als Text ("2026-10-25T23:10") und zurück. Immer in deiner Ortszeit.
 function parseDT(s) { return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16)); }
@@ -88,6 +89,7 @@ function sanitizeSleepActive(a) {
   const d = new Date(wake);
   const time = (typeof a.time === 'string' && TIME_RE.test(a.time)) ? a.time : pad(d.getHours()) + ':' + pad(d.getMinutes());
   const out = { bed, wake, time };
+  if (a.open === true) { out.open = true; return out; }
   // Nur in der Android-App: Weckzeiten, die an die Uhr-App gingen (die letzte ist die aktuelle)
   const times = (arr) => arr.filter(t => typeof t === 'string' && TIME_RE.test(t)).slice(-10);
   if (Array.isArray(a.alarms)) out.alarms = times(a.alarms);

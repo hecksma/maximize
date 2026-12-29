@@ -45,6 +45,24 @@ function setPreAt(night) {
   const at = preWakeAt(night.wake, night.pre);
   if (at) night.preAt = at; else delete night.preAt;
 }
+// Nacht ohne Wecker: Nach so vielen Stunden fragt Maximize zum ersten Mal, nach „Noch nicht" eine Stunde später wieder.
+// Bewusst früher als das Schlafziel, denn die Frage ist stumm und soll auch nach einer kurzen Nacht schon da sein.
+const ASK_FIRST = 5 * 3600e3, ASK_AGAIN = 3600e3;
+const wakeQuestion = (night) => night.open ? 'Bist du schon wach?' : 'Um <b>' + night.time + '</b> aufgestanden?';
+// Vorgabe im Feld „Wann bist du aufgewacht?"
+const wakeGuess = (night) => night.open ? clockText(new Date()) : night.time;
+// Eine Nacht geht höchstens über 24 Stunden, danach hilft Aufschieben nicht mehr
+const canAskLater = (night) => !!night.open && Date.now() + ASK_AGAIN - night.bed < 24 * 3600e3;
+function askLater() {
+  sleepActive.wake = Date.now() + ASK_AGAIN;
+  sleepActive.time = clockText(new Date(sleepActive.wake));
+  saveSleepActive();
+  sleepState.asked = false; sleepState.askEdit = false;
+  if (window.MaximizeApp) window.MaximizeApp.askIfAwake(sleepActive.wake);
+  renderSleep();
+  showToast('Maximize fragt ab ' + sleepActive.time + ' wieder.', 4000);
+}
+
 const preTime = (night) => night.preAt ? clockText(new Date(night.preAt)) : '';
 
 // Vorschlag für die Weckzeit: die zuletzt genutzte Zeit für den Wochentag, an dem du aufwachst
@@ -207,19 +225,29 @@ function goodNightHtml() {
     const t = new Date(Math.ceil((base + c * 90 * 60000) / 300000) * 300000);
     return '<button type="button" class="chip" data-act="s-cycle" data-time="' + clockText(t) + '">' + clockText(t) + ' <small>' + c + ' Zyklen</small></button>';
   }).join('');
+  const off = sleepState.noAlarm;
+  const mode = (v, text) => '<button type="button" data-act="s-mode" data-v="' + v + '" aria-pressed="' + (off === !!v) + '">' + text + '</button>';
   return '<div class="stats-title" style="margin-top:20px;">Gute Nacht</div>'
-    + '<div class="night-card"><label class="ne-label" for="sleepWake">Wecken um</label>'
+    + '<div class="night-card"><div class="seg wake-mode" role="group" aria-label="Wecker">' + mode(0, 'Mit Wecker') + mode(1, 'Ohne Wecker') + '</div>'
+    + (off ? '<p class="hint" style="margin:0 0 12px;">Es klingelt nichts. Ab ' + clockText(new Date(Date.now() + ASK_FIRST)) + ' fragt Maximize, ob du schon wach bist.</p>'
+      : '<label class="ne-label" for="sleepWake">Wecken um</label>'
     + '<input type="text" readonly id="sleepWake" class="time-input tp" data-tp="time" data-title="Wecken um" value="' + time + '" aria-label="Weckzeit" />'
     + '<p class="hint" id="sleepPlan" style="margin:8px 0 12px;">' + planLineText(time) + '</p>'
     + '<div class="ne-label">Vorschlag nach Schlafzyklen <span>etwa 90 Minuten pro Zyklus</span></div>'
     + '<div class="chips wrap">' + chips + '</div>'
-    + preWakeHtml()
+    + preWakeHtml())
     + draftBoxHtml()
     + '<div class="start-row" style="margin-top:16px;"><button type="button" class="btn primary" data-act="s-start">Gute Nacht</button></div></div>';
 }
 
 function sleepingHtml() {
   const a = sleepActive;
+  if (a.open) return '<div class="stats-title" style="margin-top:20px;">Gute Nacht</div>'
+    + '<div class="night-card sleeping"><div class="big-time">' + clockText(new Date(a.bed)) + '</div>'
+    + '<p class="hint" id="sleepLeft" style="margin:0 0 12px;">' + sleepLeftText() + '</p>'
+    + draftBoxHtml()
+    + '<div class="end-row"><button type="button" class="btn danger" data-act="s-cancel">Abbrechen</button><span class="spacer"></span>'
+    + '<button type="button" class="btn" data-act="s-up">Jetzt aufgestanden</button></div></div>';
   return '<div class="stats-title" style="margin-top:20px;">Gute Nacht</div>'
     + '<div class="night-card sleeping"><div class="big-time" id="sleepBig">' + a.time + '</div>'
     + '<p class="hint" id="sleepLeft" style="margin:0 0 12px;">' + sleepLeftText() + '</p>'
@@ -285,6 +313,7 @@ function alarmStillOn(night) {
 }
 function sleepLeftText() {
   const a = sleepActive, now = Date.now();
+  if (a.open) return 'Eingeschlafen, ohne Wecker · ab ' + a.time + ' fragt Maximize, ob du wach bist';
   return 'Eingeschlafen um ' + clockText(new Date(a.bed)) + ' · noch ' + fmtDur(Math.max(0, Math.round((a.wake - now) / 60000))) + ' bis zum Wecken';
 }
 
@@ -292,11 +321,12 @@ function wakeCardHtml() {
   const a = sleepActive;
   const edit = sleepState.askEdit;
   const early = a.preAt && !edit ? '<button type="button" class="btn pre-up" data-act="s-wake-pre">Schon um ' + preTime(a) + '</button>' : '';
+  const later = canAskLater(a) && !edit ? '<button type="button" class="btn pre-up" data-act="s-wake-later">Noch nicht</button>' : '';
   return '<div class="stats-title" style="margin-top:20px;">Guten Morgen</div>'
-    + '<div class="night-card"><p style="margin:0 0 12px;font-size:16px;">Um <b>' + a.time + '</b> aufgestanden?</p>' + early
-    + (edit ? '<label class="ne-label" for="wakeTimeInline">Wann bist du aufgewacht?</label><input type="text" readonly id="wakeTimeInline" class="time-input tp" data-tp="time" data-title="Aufgewacht um" value="' + a.time + '" aria-label="Aufwachzeit" /><p class="status error" id="wakeMsgInline" role="alert"></p>'
+    + '<div class="night-card"><p style="margin:0 0 12px;font-size:16px;">' + wakeQuestion(a) + '</p>' + early + later
+    + (edit ? '<label class="ne-label" for="wakeTimeInline">Wann bist du aufgewacht?</label><input type="text" readonly id="wakeTimeInline" class="time-input tp" data-tp="time" data-title="Aufgewacht um" value="' + wakeGuess(a) + '" aria-label="Aufwachzeit" /><p class="status error" id="wakeMsgInline" role="alert"></p>'
         + '<div class="end-row"><button type="button" class="btn danger" data-act="s-wake-discard">Verwerfen</button><button type="button" class="btn" data-act="s-wake-now">Jetzt</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-save">Speichern</button></div>'
-      : '<div class="end-row" style="margin-top:6px;"><button type="button" class="btn" data-act="s-wake-no">Nein, andere Zeit</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-yes">Ja</button></div>')
+      : '<div class="end-row" style="margin-top:6px;"><button type="button" class="btn" data-act="s-wake-no">' + (a.open ? 'Andere Zeit' : 'Nein, andere Zeit') + '</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-yes">' + (a.open ? 'Ja, jetzt' : 'Ja') + '</button></div>')
     + '</div>';
 }
 
@@ -322,9 +352,9 @@ function maybeAskWake() {
 function openWakeSheet(edit) {
   sleepState.asked = true;
   sleepState.askEdit = false;
-  document.getElementById('wakeText').innerHTML = 'Um <b>' + sleepActive.time + '</b> aufgestanden?';
+  document.getElementById('wakeText').innerHTML = wakeQuestion(sleepActive);
   showWakeEdit(edit);
-  document.getElementById('wakeTime').value = sleepActive.time;
+  document.getElementById('wakeTime').value = wakeGuess(sleepActive);
   document.getElementById('wakeMsg').textContent = '';
   if (!wakeSheet.open) wakeSheet.showModal();
   document.getElementById('wakeTitle').focus({ preventScroll: true });
@@ -337,11 +367,15 @@ function showWakeEdit(edit) {
   const early = document.getElementById('wakeEarly');
   early.hidden = edit || !sleepActive || !sleepActive.preAt;
   if (!early.hidden) early.textContent = 'Schon um ' + preTime(sleepActive);
-  document.getElementById('wakeYes').textContent = edit ? 'Speichern' : 'Ja';
+  const open = !!sleepActive && !!sleepActive.open;
+  document.getElementById('wakeLater').hidden = edit || !sleepActive || !canAskLater(sleepActive);
+  document.getElementById('wakeNo').textContent = open ? 'Andere Zeit' : 'Nein, andere Zeit';
+  document.getElementById('wakeYes').textContent = edit ? 'Speichern' : open ? 'Ja, jetzt' : 'Ja';
 }
 // Antwort aus der Benachrichtigung (nur Android-App). Eine alte Benachrichtigung darf keine neue Nacht beenden.
 function answerWakeNotice(wake, action) {
   if (!sleepActive || sleepActive.wake !== wake || Date.now() < wake) return;
+  if (action === 'later' && canAskLater(sleepActive)) { askLater(); if (wakeSheet.open) wakeSheet.close(); return; }
   if (action === 'yes' || (action === 'early' && sleepActive.preAt)) {
     const msg = saveWake(action === 'early' ? preTime(sleepActive) : null);
     if (msg) { openWakeSheet(true); document.getElementById('wakeMsg').textContent = msg; }
@@ -349,13 +383,18 @@ function answerWakeNotice(wake, action) {
   } else openWakeSheet(action === 'other');
 }
 
-// Speichert mit der angegebenen Aufstehzeit (null = Weckzeit). Gibt Fehlertext zurück oder ''.
+// Speichert mit der angegebenen Aufstehzeit (null = Weckzeit, ohne Wecker = jetzt). Gibt Fehlertext zurück oder ''.
 function saveWake(timeStr, useNow) {
   const a = sleepActive;
   if (!a) return '';
   let wakeMs = a.wake, how = 'ok';
-  if (useNow) {
+  if (useNow || (a.open && !timeStr)) {
     wakeMs = Date.now(); how = 'edit';
+  } else if (a.open) {
+    // Ohne Weckzeit gibt es keinen Bezugstag: Gemeint ist das erste Mal, dass es nach dem Einschlafen so spät war
+    if (!TIME_RE.test(timeStr)) return 'Bitte gib eine Uhrzeit an.';
+    wakeMs = nextWake(timeStr, a.bed).getTime(); how = 'edit';
+    if (wakeMs > Date.now()) return 'Diese Zeit liegt nicht zwischen dem Einschlafen und jetzt.';
   } else if (timeStr && timeStr === preTime(a)) {
     wakeMs = a.preAt; how = 'edit'; // eigener Fall, weil der Vorwecker auch vor Mitternacht liegen kann
   } else if (timeStr && timeStr !== a.time) {
@@ -388,6 +427,7 @@ document.getElementById('wakeEarly').addEventListener('click', () => {
   const msg = saveWake(preTime(sleepActive));
   if (msg) { showWakeEdit(true); document.getElementById('wakeMsg').textContent = msg; } else wakeSheet.close();
 });
+document.getElementById('wakeLater').addEventListener('click', () => { askLater(); wakeSheet.close(); });
 document.getElementById('wakeNo').addEventListener('click', () => {
   showWakeEdit(true);
 });
@@ -409,6 +449,17 @@ sleepEl.addEventListener('click', (e) => {
   else if (act === 's-pre') setPreMin(Number(b.dataset.v));
   else if (act === 's-pre-own') { sleepState.preEdit = true; renderSleep(); document.getElementById('preInput').focus(); }
   else if (act === 's-pre-save') savePreInput();
+  else if (act === 's-mode') { sleepState.noAlarm = b.dataset.v === '1'; sleepState.preEdit = false; renderSleep(); }
+  else if (act === 's-wake-later') askLater();
+  else if (act === 's-start' && sleepState.noAlarm) {
+    const now = Date.now(), ask = now + ASK_FIRST;
+    sleepActive = { bed: now, wake: ask, time: clockText(new Date(ask)), open: true };
+    saveSleepActive();
+    // Gilt nur für diese Nacht, damit am nächsten Abend nicht unbemerkt der Wecker fehlt
+    sleepState.noAlarm = false; sleepState.asked = false; sleepState.askEdit = false;
+    renderSleep(); window.scrollTo(0, 0);
+    if (window.MaximizeApp) window.MaximizeApp.askIfAwake(ask);
+  }
   else if (act === 's-start') {
     if (sleepState.preEdit) { savePreInput(); if (sleepState.preEdit) return; } // eine eingetippte Zahl nicht verlieren
     const time = (document.getElementById('sleepWake').value || '').slice(0, 5);
