@@ -192,3 +192,6 @@ oder Trainings-CSV).
 - Android-App, Planner: Erinnerungen für Aufgaben (`remind`: Minuten vorher) und Notizen (`remindAt`), mit „Erledigt" direkt in der Benachrichtigung.
 - Android-App, Gym: Die Satzpause läuft als Anzeige auf dem Sperrbildschirm weiter, Glocke und Vibration kommen auch bei gesperrtem Handy.
 - Sicherungen enthalten jetzt die Einstellungen (Wochenansicht, Ton, Vibration). Sie werden nur auf einem leeren Gerät übernommen.
+
+### 2.14.4
+- Sicherungen: Notizen aus dem Geheimbereich und seine Einrichtung stehen gepackt im Feld `planner.extra` statt lesbar in der Datei. Ältere Sicherungen laden unverändert.

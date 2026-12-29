@@ -1,11 +1,11 @@
 {
- "version": "2.14.3",
+ "version": "2.14.4",
  "android": 1,
  "files": [
   {
    "to": "index.html",
    "from": "app/update/index.html",
-   "sha256": "b0e83c5e04be6e77a4e4c8bf5fcbe08f6d1880fac9233faf890150dc46e8ef46"
+   "sha256": "d98810aeb22c1736af84e133dde29e992023244b997889266f9854ee36282921"
   },
   {
    "to": "native.js",
@@ -25,12 +25,12 @@
   {
    "to": "js/backup.js",
    "from": "js/backup.js",
-   "sha256": "aadc2277392432d8f02008c81abf887fce353d567b606131ef6de9d0e8796203"
+   "sha256": "af4635955d463260a56e2a6c9358e44b8a3f6a2c01e827320f87ba2da53c9821"
   },
   {
    "to": "js/core.js",
    "from": "js/core.js",
-   "sha256": "75ab226937dba7647e23b321d5019501e6d30aa609e8408e3f939d4c75887f22"
+   "sha256": "7e7e5995a7a08a674566f0af4947cce5e456727d7fe5015dc076022b1a2df6ab"
   },
   {
    "to": "js/gym-data.js",
@@ -70,7 +70,7 @@
   {
    "to": "js/planner-data.js",
    "from": "js/planner-data.js",
-   "sha256": "34ed1a476fcb74bde87b9c4b3ec76b217dbef769c3d9d254e0065ee1f98d19fd"
+   "sha256": "38f77ef86ce828980662d07b259c42a0fa0392a56212dfc6fd7e30a7c5a01ecf"
   },
   {
    "to": "js/planner-view.js",
@@ -95,7 +95,7 @@
   {
    "to": "js/settings.js",
    "from": "js/settings.js",
-   "sha256": "338318cdeef6832c2ad796c6e2de8f5904187f0302805a502f0e6968567b2537"
+   "sha256": "657b62b2e1b9f6ccec401d6ca85ae7486a800b24d9f3f5da85c4509c0dfdc76e"
   },
   {
    "to": "js/shop-data.js",

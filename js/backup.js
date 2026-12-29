@@ -14,6 +14,32 @@ function setStatus(text, isError) {
   el.className = 'status' + (isError ? ' error' : '');
 }
 
+// Notizen aus dem Geheimbereich stehen nicht lesbar in der Sicherung, sonst könnte sie jeder sehen, der die Datei öffnet.
+// Wie der Bereich selbst ist das Sichtschutz und keine Verschlüsselung: Die App muss sie auch auf einem neuen Handy
+// ohne Passwort wiederherstellen können. Der Name des Feldes verrät absichtlich nichts.
+const PACK_KEY = [77, 193, 24, 162, 95, 211, 8, 134, 61];
+function packText(text) {
+  let out = '';
+  new TextEncoder().encode(text).forEach((b, i) => { out += String.fromCharCode(b ^ PACK_KEY[i % PACK_KEY.length]); });
+  return btoa(out);
+}
+function unpackText(packed) {
+  return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(packed), (c, i) => c.charCodeAt(0) ^ PACK_KEY[i % PACK_KEY.length]));
+}
+// Teilt den Planner in einen offenen und einen gepackten Teil
+function packPlanner(p) {
+  const { secret, ...open } = p, hidden = p.notes.filter(n => n.secret);
+  open.notes = p.notes.filter(n => !n.secret);
+  if (hidden.length || secret) open.extra = packText(JSON.stringify({ notes: hidden, secret }));
+  return open;
+}
+// Setzt beide Teile wieder zusammen. Ältere Sicherungen haben kein extra und bleiben, wie sie sind.
+function unpackPlanner(p) {
+  if (!p || typeof p.extra !== 'string') return p;
+  const x = JSON.parse(unpackText(p.extra));
+  return { ...p, notes: (Array.isArray(p.notes) ? p.notes : []).concat(x.notes), secret: x.secret };
+}
+
 // Inhalt einer Sicherung
 function backupPayload() {
   return {
@@ -23,7 +49,7 @@ function backupPayload() {
     habits: habits,
     gym: gym,
     sleep: sleep,
-    planner: planner,
+    planner: packPlanner(planner),
     settings: { showWeek: settings.showWeek, sound: settings.sound, vibrate: settings.vibrate }
   };
 }
@@ -31,10 +57,10 @@ const hasAnyData = () => habits.length + gym.workouts.length + gym.routines.leng
 
 // Android-App: einmal am Tag von selbst sichern. Ohne Daten nicht, sonst würden leere Sicherungen gute verdrängen.
 async function autoBackup() {
-  if (!window.MaximizeApp || !hasAnyData() || settings.lastAuto === todayStr()) return;
+  if (!window.MaximizeApp || !hasAnyData() || (settings.lastAuto === todayStr() && settings.autoPacked)) return;
   const day = todayStr();
   settings.lastAuto = day; // schon vorher merken, damit es nicht doppelt läuft
-  if (await window.MaximizeApp.autoBackup(day, JSON.stringify(backupPayload()))) settings.lastBackup = day;
+  if (await window.MaximizeApp.autoBackup(day, JSON.stringify(backupPayload()))) { settings.lastBackup = day; settings.autoPacked = true; }
   else settings.lastAuto = null;
   saveSettings();
   updateBackupInfo();
@@ -65,7 +91,7 @@ async function exportData() {
   settings.lastBackup = todayStr();
   saveSettings();
   updateBackupInfo();
-  setStatus('Sicherung gespeichert (' + habits.length + ' Gewohnheiten, ' + gym.workouts.length + ' Trainings, ' + sleep.nights.length + ' Nächte, ' + planner.tasks.length + ' Aufgaben, ' + planner.notes.length + ' Notizen).' + where, false);
+  setStatus('Sicherung gespeichert (' + habits.length + ' Gewohnheiten, ' + gym.workouts.length + ' Trainings, ' + sleep.nights.length + ' Nächte, ' + planner.tasks.length + ' Aufgaben, ' + planner.notes.filter(n => !n.secret).length + ' Notizen).' + where, false);
 }
 
 // Prüft, ob ein Eintrag aus einer Datei (oder dem Speicher) wie eine echte Gewohnheit aussieht.
@@ -161,9 +187,11 @@ async function importData(file) {
     }
     let plannerText = '';
     if (data.planner) {
+      let unpacked = data.planner, partly = false;
+      try { unpacked = unpackPlanner(data.planner); } catch (e) { partly = true; }
       const before = JSON.stringify(planner);
-      const res = mergePlanner(sanitizePlanner(data.planner));
-      if (savePlanner()) { plannerText = ' Planner: ' + res.tasks + ' Aufgaben und ' + res.notes + ' Notizen neu' + (res.shop ? ', ' + res.shop + ' eigene Artikel' : '') + '.'; renderPlanner(); }
+      const res = mergePlanner(sanitizePlanner(unpacked));
+      if (savePlanner()) { plannerText = ' Planner: ' + res.tasks + ' Aufgaben und ' + res.notes + ' Notizen neu' + (res.shop ? ', ' + res.shop + ' eigene Artikel' : '') + '.' + (partly ? ' Ein Teil der Datei war beschädigt.' : ''); renderPlanner(); }
       else { planner = JSON.parse(before); plannerText = ' Planner-Daten konnten nicht gespeichert werden (Speicher voll).'; }
     }
     // Einstellungen nur beim Umzug auf ein leeres Gerät übernehmen, sonst gelten die hiesigen

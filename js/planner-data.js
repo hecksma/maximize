@@ -209,7 +209,7 @@ function mergePlanner(incoming) {
   const have = new Set(planner.tasks.map(t => t.id).concat(planner.notes.map(n => n.id)));
   let tasks = 0, notes = 0;
   incoming.tasks.forEach(t => { if (!have.has(t.id)) { planner.tasks.push(t); have.add(t.id); tasks++; } });
-  incoming.notes.forEach(n => { if (!have.has(n.id)) { planner.notes.push(n); have.add(n.id); notes++; } });
+  incoming.notes.forEach(n => { if (!have.has(n.id)) { planner.notes.push(n); have.add(n.id); if (!n.secret) notes++; } });
   incoming.labels.forEach(l => { if (!planner.labels.includes(l)) planner.labels.push(l); });
   if (!planner.secret && incoming.secret) planner.secret = incoming.secret;
   const shop = incoming.shop ? mergeShop(incoming.shop) : 0;

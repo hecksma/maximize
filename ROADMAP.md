@@ -1,6 +1,6 @@
 # Maximize: Weg zur Android-App
 
-Stand: 29.12.2026, Version 2.14.3.
+Stand: 29.12.2026, Version 2.14.4.
 
 ## Ziel
 

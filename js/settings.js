@@ -10,7 +10,7 @@
 
 // Einstellungen liegen getrennt von den Gewohnheiten im Speicher.
 const SETTINGS_KEY = 'maximize-settings';
-let settings = { showWeek: true, sound: true, vibrate: true, lastBackup: null, lastAuto: null };
+let settings = { showWeek: true, sound: true, vibrate: true, lastBackup: null, lastAuto: null, autoPacked: false };
 
 function loadSettings() {
   const parsed = readJson(SETTINGS_KEY);
@@ -20,6 +20,7 @@ function loadSettings() {
   if (typeof parsed.vibrate === 'boolean') settings.vibrate = parsed.vibrate;
   if (typeof parsed.lastBackup === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastBackup)) settings.lastBackup = parsed.lastBackup;
   if (typeof parsed.lastAuto === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastAuto)) settings.lastAuto = parsed.lastAuto;
+  settings.autoPacked = parsed.autoPacked === true; // 2.14.3 schrieb die tägliche Sicherung noch ungepackt, sie wird einmal ersetzt
 }
 
 function saveSettings() {
