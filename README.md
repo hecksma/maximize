@@ -9,6 +9,7 @@ Der Text aus „Aufgaben eingeben“ geht über einen eigenen kleinen Server an 
 ```
 index.html          Gerüst der Seite: Kopfzeile, Bereiche, Fenster (Dialoge), untere Leiste
 css/style.css       Aussehen (Farben und Maße oben unter :root)
+js/theme.js         Darstellung Automatisch, Hell, Dunkel (läuft als Erstes, im <head>)
 js/core.js          Version, Speicher-Hilfen (readJson), Datums-Hilfen, escapeHtml
 js/habits.js        Habits: Arten (Tun/Vermeiden/Menge), Plan, Serie, Anzeige, Abhaken, Bearbeiten-Fenster
 js/settings.js      Einstellungen, Schalter, Reihenfolge per Drag and drop
@@ -53,6 +54,7 @@ und Variablen. Eine neue Datei muss in `index.html` (Skript-Zeile) **und** in `s
 | `maximize-settings` | Einstellungen |
 | `maximize-ki` | Adresse und Kennwort des KI-Servers, nicht in der Sicherung |
 | `maximize-view` | zuletzt geöffneter Bereich |
+| `maximize-theme` | Darstellung: `system` (Automatisch), `light` oder `dark` |
 | `maximize-schema` | Version des Datenaufbaus (siehe `migrate()` in `main.js`) |
 | `maximize-defekt-…` | Kopie beschädigter Daten (die drei neuesten bleiben erhalten) |
 
@@ -83,9 +85,9 @@ Arbeitstag 1.2.x usw. (1.4.x = Sonntag, 25.10.2026; 2.0 = Meilenstein Schlaf; 2.
 Der Ordner `app/` verpackt dieselben Web-Dateien mit [Capacitor](https://capacitorjs.com) als Android-App.
 
 ```
-app/kopiere-web.mjs      kopiert die Web-App nach app/www und ergänzt Schriften und Android-Brücke
+app/kopiere-web.mjs      kopiert die Web-App nach app/www und ergänzt die Android-Brücke
 app/web/native.js        Brücke: Wecker, Bildschirm anlassen, Sicherung speichern, Zurück-Geste
-app/web/app.css          Schriften und Abstand zur Statusleiste
+app/web/app.css          Abstand zur Statusleiste
 app/update/              wird erzeugt: Liste aller Dateien mit Prüfsumme, daraus aktualisiert sich die App
 app/android/             Android-Projekt, eigene Teile im Ordner io/github/hecksma/maximize:
                          SprachePlugin (Spracherkennung), GeraetPlugin (Wecker, Bildschirm, Satzpause), PauseService und Glocke (Pausenton),
@@ -220,3 +222,8 @@ oder Trainings-CSV).
 ### 2.14.5
 - Planner: Die Spracheingabe kann frei gesprochene Sätze mit KI auswerten (Einstellungen, „Spracheingabe mit KI“). Ohne Einrichtung oder ohne Netz gelten die festen Regeln wie bisher.
 - Android-App: Der Knopf „Sprechen“ funktioniert jetzt auch dort. Dafür ist einmal die neue Installationsdatei nötig.
+
+### 2.14.6
+- Helle Darstellung „Papier“ für alle vier Bereiche. In den Einstellungen unter „Darstellung“: Automatisch (folgt dem Handy, voreingestellt), Hell, Dunkel. Die Wahl steht auch in der Sicherung.
+- Systemschrift statt Fraunces und Inter. Die App lädt keine Schriften mehr von Google.
+- Android-App: Die Symbole in der Statusleiste passen sich an. Eine neue Installationsdatei ist nicht nötig.

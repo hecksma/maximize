@@ -39,6 +39,7 @@ migrate();
 document.getElementById('appVersion').textContent = 'Maximize ' + APP_VERSION;
 showTodayLabel();
 loadSettings();
+applyTheme(); // noch einmal: Die Android-App kann die Daten erst nach theme.js zurückgeholt haben
 loadGym();
 loadSleep();
 loadSleepActive();
@@ -66,6 +67,7 @@ window.addEventListener('storage', (e) => {
   else if (e.key === ACTIVE_KEY) { loadActive(); renderGym(); }
   else if (e.key === SLEEP_KEY || e.key === SLEEP_ACTIVE_KEY) { loadSleep(); loadSleepActive(); if (currentView === 'sleep') renderSleep(); }
   else if (e.key === PLANNER_KEY) { loadPlanner(); if (currentView === 'planner') renderPlanner(); }
+  else if (e.key === THEME_KEY) applyTheme();
   else if (e.key === SETTINGS_KEY) { loadSettings(); render(); }
 });
 

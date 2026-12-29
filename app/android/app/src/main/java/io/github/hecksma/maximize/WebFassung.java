@@ -20,7 +20,7 @@ class WebFassung {
 
     private static final int VERSUCHE = 2;
     // Diese Dateien gehören zum Android-Teil und kommen immer aus der installierten App
-    private static final String[] AUS_DER_APP = { "capacitor.js", "icon-192.png", "fonts/fraunces.woff2", "fonts/inter.woff2" };
+    private static final String[] AUS_DER_APP = { "capacitor.js", "icon-192.png" };
 
     private final Context context;
     private final SharedPreferences prefs;

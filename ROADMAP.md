@@ -1,6 +1,6 @@
 # Maximize: Weg zur Android-App
 
-Stand: 29.12.2026, Version 2.14.5.
+Stand: 29.12.2026, Version 2.14.6.
 
 ## Ziel
 
@@ -19,7 +19,7 @@ Bis zum Datenumzug (Etappe 3) bleibt die Web-App die Hauptversion. Die Android-A
 ### 1. Hülle: die heutige App läuft als Android-App
 - [x] Capacitor eingerichtet (Ordner `app/`). Die Web-Dateien werden kopiert, GitHub Pages läuft unverändert weiter.
 - [x] `.gitignore`: Build-Ordner, Sicherungen, CSV, Signaturschlüssel.
-- [x] Schriften (Fraunces, Inter) liegen in der App.
+- [x] Systemschrift, es werden keine Schriften geladen (Max, 29.12.2026).
 - [x] Service Worker und „Nach Update suchen" sind in der App aus.
 - [x] Zurück-Geste, Statusleiste und untere Leiste angebunden.
 - [x] App-Icon (Doppelpfeil).
@@ -49,6 +49,8 @@ Bis zum Datenumzug (Etappe 3) bleibt die Web-App die Hauptversion. Die Android-A
 - [x] **Erinnerungen** für Aufgaben und Notizen. Auf dem Handy geprüft (Max, 29.12.2026).
 - [x] **Pausenton im Gym** bei gesperrtem Handy, über einen Dienst, der nur während der Pause läuft. Auf dem Handy geprüft (Max, 29.12.2026).
 - [x] **Spracheingabe** in der Android-App über einen eigenen Zusatz (`SprachePlugin`) und Auswertung mit KI (`server/worker.js`). Auf dem Handy geprüft (Max, 29.12.2026).
+- [x] **Hell und Dunkel** mit Automatik. Auf dem Handy noch zu prüfen.
+- [ ] Mit der nächsten Installationsdatei: Fensterhintergrund beim Start (`app_background`, `backgroundColor`) passend zu Hell und Dunkel, heute immer dunkel.
 - [ ] **Widgets** für den Startbildschirm. Welche zuerst, ist offen.
 
 ### 5. Danach: neue Funktionen
@@ -69,7 +71,6 @@ Siehe Ideenliste.
 - Aufgaben: Projekte mit Fortschritt, Ansicht „Diese Woche", Aufgabe in Gewohnheit umwandeln.
 - Notizen: Papierkorb mit 30 Tagen Frist, Archiv.
 - Einkauf: Kategorien nach Laden sortieren, fester Wochenstapel.
-- Heller Modus.
 
 **Vorerst nicht:** mehrere Einkaufslisten, Liste teilen, Supersätze und Satz-Markierungen im Gym, Aufteilung in zwei Apps.
 

@@ -20,7 +20,7 @@ const VIEWS = {
 
 // Die Farbe der Statusleiste des Handys (meta theme-color) lässt sich nicht per CSS überblenden.
 // Deshalb rechnen wir die Zwischenfarben selbst aus, passend zur Dauer in style.css (0,4 s).
-let themeNow = [35, 38, 23], themeAnim = 0, themeFirst = true;
+let themeNow = AREA_BG[document.documentElement.dataset.theme].habits, themeAnim = 0, themeFirst = true;
 function fadeThemeColor(to) {
   const tc = document.getElementById('themeColor');
   if (!tc) return;
@@ -35,6 +35,9 @@ function fadeThemeColor(to) {
   };
   themeAnim = requestAnimationFrame(step);
 }
+
+// Hintergrundfarbe des aktuellen Bereichs in der aktuellen Darstellung (Hell oder Dunkel)
+function updateThemeColor() { fadeThemeColor(AREA_BG[document.documentElement.dataset.theme][currentView]); }
 
 function setView(name) {
   if (!VIEWS[name]) name = 'habits';
@@ -55,7 +58,7 @@ function setView(name) {
   currentView = name;
   // Jeder Bereich hat sein eigenes Farbschema (siehe :root[data-area] in style.css)
   document.documentElement.dataset.area = name;
-  fadeThemeColor(name === 'gym' ? [39, 40, 42] : name === 'sleep' ? [26, 13, 10] : name === 'planner' ? [48, 39, 28] : [35, 38, 23]);
+  updateThemeColor();
   if (name !== 'planner' && typeof lockSecret === 'function') lockSecret();
   if (name !== 'gym' && typeof gymState !== 'undefined') gymState.page = 'home';
   if (name !== 'sleep' && typeof sleepState !== 'undefined') sleepState.page = 'main';

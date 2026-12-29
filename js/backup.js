@@ -50,7 +50,7 @@ function backupPayload() {
     gym: gym,
     sleep: sleep,
     planner: packPlanner(planner),
-    settings: { showWeek: settings.showWeek, sound: settings.sound, vibrate: settings.vibrate }
+    settings: { showWeek: settings.showWeek, sound: settings.sound, vibrate: settings.vibrate, theme: getTheme() }
   };
 }
 const hasAnyData = () => habits.length + gym.workouts.length + gym.routines.length + sleep.nights.length + planner.tasks.length + planner.notes.length > 0;
@@ -197,6 +197,7 @@ async function importData(file) {
     // Einstellungen nur beim Umzug auf ein leeres Gerät übernehmen, sonst gelten die hiesigen
     if (wasEmpty && data.settings && typeof data.settings === 'object') {
       ['showWeek', 'sound', 'vibrate'].forEach(k => { if (typeof data.settings[k] === 'boolean') settings[k] = data.settings[k]; });
+      if (isTheme(data.settings.theme)) setTheme(data.settings.theme);
       saveSettings(); renderSettings(); render();
     }
     setStatus('Wiederhergestellt: ' + added + ' Habits neu, ' + (valid.length - added) + ' zusammengeführt'

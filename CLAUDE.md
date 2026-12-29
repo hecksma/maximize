@@ -34,9 +34,11 @@ Aufbau, Datenspeicher und Änderungsverlauf stehen in `README.md`.
 ## Bedienung und Aussehen (von Max so entschieden)
 
 - Ruhig, kompakt, wenig Text.
-- **Hell und Dunkel** (Max, 29.12.2026): Die App bekommt beides, wählbar in den Einstellungen unter „Darstellung“: Automatisch (folgt dem Handy, voreingestellt), Hell, Dunkel. Noch nicht eingebaut: Max sucht zuerst einen Entwurf für die hellen Farben aus. Bis dahin ist die App nur dunkel.
+- **Hell und Dunkel** (Max, 29.12.2026): Die App kann beides, wählbar in den Einstellungen unter „Darstellung“: Automatisch (folgt dem Handy, voreingestellt), Hell, Dunkel. Technik in `js/theme.js`, Farben in `css/style.css`. Ändert sich ein `--bg`, auch `AREA_BG` in `theme.js` anpassen.
 - Dunkle Farben: Habits Olivgrün, Gym Anthrazit mit Stahlgrau, Schlaf warmes Glutbraun mit Kerzenorange, Planner Ocker-Orange. Sie bleiben, wie sie sind.
-- Uhrzeiten immer 24 Stunden, Gewichte immer kg. Zahlen in der serifenlosen Schrift.
+- Helle Farben, Entwurf „Papier“ (Max, 29.12.2026): Hintergrund mit einem Hauch der Bereichsfarbe, weiße Karten, dunklere Hauptfarben.
+- Schrift: überall die Systemschrift über `--font` (Max, 29.12.2026), nichts von fremden Servern laden.
+- Uhrzeiten immer 24 Stunden, Gewichte immer kg.
 - Löschen, Verwerfen und Entfernen immer über `twoStep`: erster Tipp wird rot, zweiter führt aus, ein Tipp daneben bricht ab. Leicht umkehrbare Aktionen bekommen keine Bestätigung.
 - Die Zurück-Geste schließt nur die oberste Ebene. Ein Tipp auf das Bereichssymbol führt zur Startseite des Bereichs.
 - Sortieren per Ziehen nur am Griff (sechs Punkte), nicht über den Namen.
@@ -57,4 +59,4 @@ Versionsnummer: Die erste Zahl steigt nur bei einem gemeinsam beschlossenen Meil
 
 ## Testen
 
-Im Repository liegen keine automatischen Tests. Nach Änderungen die App über einen lokalen Webserver (nicht per Doppelklick, sonst fehlt der Service Worker) im Handyformat durchspielen, mit erfundenen Daten. Mindestens prüfen: Start ohne Fehler in der Konsole, der geänderte Ablauf, Neuladen, Sicherung exportieren und wieder importieren. Sobald es die helle Darstellung gibt, sichtbare Änderungen in Hell und Dunkel ansehen.
+Im Repository liegen keine automatischen Tests. Nach Änderungen die App über einen lokalen Webserver (nicht per Doppelklick, sonst fehlt der Service Worker) im Handyformat durchspielen, mit erfundenen Daten. Mindestens prüfen: Start ohne Fehler in der Konsole, der geänderte Ablauf, Neuladen, Sicherung exportieren und wieder importieren. Sichtbare Änderungen in Hell und Dunkel ansehen.

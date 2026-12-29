@@ -1,36 +1,36 @@
 {
- "version": "2.14.5",
+ "version": "2.14.6",
  "android": 1,
  "files": [
   {
    "to": "index.html",
    "from": "app/update/index.html",
-   "sha256": "b46896442560da52df14cdbce4e5bd5fdd309373a91bb771e12e644bcdedf6bb"
+   "sha256": "e266028dd2107fc1da03cb378088a9a548c03c4e0427d08915d07e90f9b8868e"
   },
   {
    "to": "native.js",
    "from": "app/web/native.js",
-   "sha256": "08b5d67f645b5239d6ea1ddde6272ddf050aa914433aba34a2ea17cf6fca6baf"
+   "sha256": "43b9f3afdbcd1fe19747b9f9fbb5e14e5660cd1dd3c0ba1a8491935ee4529862"
   },
   {
    "to": "app.css",
    "from": "app/web/app.css",
-   "sha256": "aec53f4f334b09494313f48591ed2f002931a4e97375c232ded6ff460ffbd360"
+   "sha256": "2422f3420e1a4bfe89682f286ef43e3e0a6d19b1a5c8b8ddd20013b342a37fd7"
   },
   {
    "to": "css/style.css",
    "from": "css/style.css",
-   "sha256": "84ab8e772843c6ced08e30a2b883e1a24203199baef47bda86a21434676bd08c"
+   "sha256": "88d876e2e7a3045927ca133b8391fafed4777abe81da8c8e0a7e40229f132829"
   },
   {
    "to": "js/backup.js",
    "from": "js/backup.js",
-   "sha256": "af4635955d463260a56e2a6c9358e44b8a3f6a2c01e827320f87ba2da53c9821"
+   "sha256": "39a62022da28c8404501f7db4cbcb1473f9095b76df0440ff110f0bfc8503167"
   },
   {
    "to": "js/core.js",
    "from": "js/core.js",
-   "sha256": "823320e3a514f264f1db8eaa7990ab2d1a8b8bebe9ee127d4a7d134d39c2d5af"
+   "sha256": "7d7bf3a6150938afbceaae6fd6becf8d373412789b3728fd40a466ae5380da40"
   },
   {
    "to": "js/gym-data.js",
@@ -60,12 +60,12 @@
   {
    "to": "js/main.js",
    "from": "js/main.js",
-   "sha256": "3d9709316132424063cb9cb2cda1a04e95b86797b1423af3ea7988f440e35e5f"
+   "sha256": "ef3cf5637035191a182ebfb86ddd703cd54268e2075e089061b70443612f7d62"
   },
   {
    "to": "js/nav.js",
    "from": "js/nav.js",
-   "sha256": "d6893f848552032b3b0150317ee450988c69dc001ababbf90a76625a5c5acdda"
+   "sha256": "db420574f9eb97d80f9af32de50a1544733680778c6f5f784e7fdbc1a7d77a65"
   },
   {
    "to": "js/planner-data.js",
@@ -100,7 +100,7 @@
   {
    "to": "js/settings.js",
    "from": "js/settings.js",
-   "sha256": "657b62b2e1b9f6ccec401d6ca85ae7486a800b24d9f3f5da85c4509c0dfdc76e"
+   "sha256": "9bafbb9c825e248aaae15e252d2836df60f7d7f345be8db07f49625491177728"
   },
   {
    "to": "js/shop-data.js",
@@ -126,6 +126,11 @@
    "to": "js/stats.js",
    "from": "js/stats.js",
    "sha256": "efed6bb591850fced60371f6c7ba49136a84e3524135ce6492db8cf395b917d8"
+  },
+  {
+   "to": "js/theme.js",
+   "from": "js/theme.js",
+   "sha256": "f0ea67ce0b6c3cb5660b29cbaa946f29ba519f09c5dec078595339081296a318"
   },
   {
    "to": "js/timepick.js",

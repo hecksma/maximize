@@ -8,10 +8,11 @@
 <meta name="theme-color" id="themeColor" content="#232617" />
 <!-- Verweis auf die manifest.json: Sie sagt Android, wie die App heißt und aussieht, wenn sie installiert wird -->
 <link rel="icon" href="icon-192.png" />
-<meta name="color-scheme" content="dark" />
-<!-- Schriften: Der Stylesheet-Aufruf blockiert den Start nicht (media="print" bis geladen). Fehlt das Netz, nimmt der Browser Ersatzschriften. -->
+<meta name="color-scheme" content="dark light" />
+<!-- Hell oder Dunkel festlegen, bevor etwas zu sehen ist -->
+<script src="js/theme.js?v=2.14.6"></script>
 <!-- Aussehen der App -->
-<link rel="stylesheet" href="css/style.css?v=2.14.5" />
+<link rel="stylesheet" href="css/style.css?v=2.14.6" />
 <link rel="stylesheet" href="app.css" />
 </head>
 <body>
@@ -689,6 +690,15 @@
     </div>
   </details>
 
+  <div class="setting" id="themeSetting">
+    <span class="setting-title" id="themeLabel">Darstellung</span>
+    <div class="seg theme-seg" id="themeSeg" role="group" aria-labelledby="themeLabel">
+      <button type="button" data-choice="system" aria-pressed="true">Automatisch</button>
+      <button type="button" data-choice="light" aria-pressed="false">Hell</button>
+      <button type="button" data-choice="dark" aria-pressed="false">Dunkel</button>
+    </div>
+  </div>
+
   <details class="setting" id="backupDetails" name="settings-section">
     <summary>
       <span>
@@ -781,28 +791,28 @@
 <!-- Die Skripte laufen der Reihe nach. Jedes hat einen Bereich der App, siehe README.md -->
 <script src="capacitor.js"></script>
 <script src="native.js"></script>
-<script src="js/core.js?v=2.14.5"></script>
-<script src="js/habits.js?v=2.14.5"></script>
-<script src="js/settings.js?v=2.14.5"></script>
-<script src="js/stats.js?v=2.14.5"></script>
-<script src="js/gym-data.js?v=2.14.5"></script>
-<script src="js/gym-records.js?v=2.14.5"></script>
-<script src="js/timepick.js?v=2.14.5"></script>
-<script src="js/sleep-data.js?v=2.14.5"></script>
-<script src="js/gym-view.js?v=2.14.5"></script>
-<script src="js/gym-workout.js?v=2.14.5"></script>
-<script src="js/sleep-view.js?v=2.14.5"></script>
-<script src="js/reminders.js?v=2.14.5"></script>
-<script src="js/planner-data.js?v=2.14.5"></script>
-<script src="js/shop-data.js?v=2.14.5"></script>
-<script src="js/planner-view.js?v=2.14.5"></script>
-<script src="js/shop-view.js?v=2.14.5"></script>
-<script src="js/planner-ki.js?v=2.14.5"></script>
-<script src="js/planner-voice.js?v=2.14.5"></script>
-<script src="js/secret.js?v=2.14.5"></script>
-<script src="js/backup.js?v=2.14.5"></script>
-<script src="js/nav.js?v=2.14.5"></script>
-<script src="js/main.js?v=2.14.5"></script>
+<script src="js/core.js?v=2.14.6"></script>
+<script src="js/habits.js?v=2.14.6"></script>
+<script src="js/settings.js?v=2.14.6"></script>
+<script src="js/stats.js?v=2.14.6"></script>
+<script src="js/gym-data.js?v=2.14.6"></script>
+<script src="js/gym-records.js?v=2.14.6"></script>
+<script src="js/timepick.js?v=2.14.6"></script>
+<script src="js/sleep-data.js?v=2.14.6"></script>
+<script src="js/gym-view.js?v=2.14.6"></script>
+<script src="js/gym-workout.js?v=2.14.6"></script>
+<script src="js/sleep-view.js?v=2.14.6"></script>
+<script src="js/reminders.js?v=2.14.6"></script>
+<script src="js/planner-data.js?v=2.14.6"></script>
+<script src="js/shop-data.js?v=2.14.6"></script>
+<script src="js/planner-view.js?v=2.14.6"></script>
+<script src="js/shop-view.js?v=2.14.6"></script>
+<script src="js/planner-ki.js?v=2.14.6"></script>
+<script src="js/planner-voice.js?v=2.14.6"></script>
+<script src="js/secret.js?v=2.14.6"></script>
+<script src="js/backup.js?v=2.14.6"></script>
+<script src="js/nav.js?v=2.14.6"></script>
+<script src="js/main.js?v=2.14.6"></script>
 
 </body>
 </html>

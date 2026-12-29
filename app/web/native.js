@@ -199,6 +199,8 @@
       })().catch(e => end(e && e.code === 'erlaubnis' ? 'erlaubnis' : 'fehler'));
       return { stop() { if (over) return; finish(); Sprache.stop().catch(() => {}); } };
     },
+    // Symbole in Status- und Navigationsleiste: hell auf dunklem Grund und umgekehrt
+    setBars(dark) { window.Capacitor.Plugins.SystemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {}); },
     keepAwake(on) { return Geraet.keepAwake({ on: !!on }).catch(() => {}); },
     // Speichert eine Textdatei im Ordner "Dokumente" des Handys. Ein Download-Link geht in der App nicht.
     saveText(name, text) {

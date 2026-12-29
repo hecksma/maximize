@@ -70,6 +70,7 @@ function renderSettings() {
   weekSwitch.setAttribute('aria-checked', String(settings.showWeek));
   document.getElementById('soundSwitch').setAttribute('aria-checked', String(settings.sound));
   document.getElementById('vibSwitch').setAttribute('aria-checked', String(settings.vibrate));
+  renderThemeChoice();
   renderOrderList();
   renderSleepSettings();
 }
@@ -100,6 +101,19 @@ settingsEl.addEventListener('click', (e) => { if (e.target === settingsEl) setti
     if (settings[key] && key === 'sound') beep();
     if (settings[key] && key === 'vibrate' && navigator.vibrate) navigator.vibrate(120);
   });
+});
+
+// Darstellung: Automatisch, Hell, Dunkel (siehe theme.js)
+const themeSeg = document.getElementById('themeSeg');
+function renderThemeChoice() {
+  const t = getTheme();
+  themeSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.choice === t)));
+}
+themeSeg.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  setTheme(b.dataset.choice);
+  renderThemeChoice();
 });
 
 weekSwitch.addEventListener('click', () => {

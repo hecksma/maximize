@@ -1,15 +1,15 @@
 // Service Worker: ein Hilfsprogramm, das der Browser im Hintergrund neben der App ausführt.
-// Es fängt jede Anfrage der App ab (Seite, Skripte, Bilder, Schriften) und kann sie aus einem
+// Es fängt jede Anfrage der App ab (Seite, Skripte, Bilder) und kann sie aus einem
 // Zwischenspeicher (Cache) beantworten, wenn kein oder nur schlechtes Internet da ist.
 
 // Name des Zwischenspeichers. Bei einer neuen Veröffentlichung die Zahl erhöhen (v3, v4 ...),
 // dann wird beim nächsten Besuch ein neuer Speicher angelegt und der alte gelöscht.
-const CACHE = 'maximize-v54';
+const CACHE = 'maximize-v55';
 
 // Alle Dateien, die die App zum Starten braucht. Kommt eine neue Datei dazu, hier eintragen.
 const APP_FILES = [
   './', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
-  './css/style.css',
+  './css/style.css', './js/theme.js',
   './js/core.js', './js/habits.js', './js/settings.js', './js/stats.js',
   './js/gym-data.js', './js/gym-records.js', './js/timepick.js', './js/sleep-data.js', './js/sleep-view.js', './js/reminders.js', './js/planner-data.js', './js/shop-data.js', './js/planner-view.js', './js/shop-view.js', './js/planner-ki.js', './js/planner-voice.js', './js/secret.js', './js/gym-view.js', './js/gym-workout.js',
   './js/backup.js', './js/nav.js', './js/main.js'
@@ -34,9 +34,8 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Nur brauchbare Antworten werden gespeichert (keine Fehlerseiten). "opaque" sind Antworten
-// von fremden Servern (die Schriften), sie lassen sich nicht prüfen, sind aber nötig.
-const cacheable = (res) => res && (res.ok || res.type === 'opaque');
+// Nur brauchbare Antworten werden gespeichert (keine Fehlerseiten).
+const cacheable = (res) => res && res.ok;
 
 // 3) Jede Anfrage: erst das Internet versuchen ("network first"), mit Zeitlimit.
 // So bekommst du nach einem Update immer die neueste Version, sobald du online bist.
