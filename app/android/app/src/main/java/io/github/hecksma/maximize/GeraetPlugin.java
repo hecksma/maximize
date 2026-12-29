@@ -64,6 +64,13 @@ public class GeraetPlugin extends Plugin {
         });
     }
 
+    /** Merkt sich Hell oder Dunkel und den Hintergrund für den nächsten Start. */
+    @PluginMethod
+    public void setTheme(PluginCall call) {
+        Darstellung.merken(getContext(), call.getString("choice", "system"), call.getString("background", ""));
+        call.resolve();
+    }
+
     // Fehlt eine passende Uhr-App oder verweigert sie den Auftrag, erfährt die App davon und zeigt den Hinweis zum Selbststellen
     private void start(PluginCall call, Intent intent) {
         getActivity().runOnUiThread(() -> {

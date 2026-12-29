@@ -91,6 +91,7 @@ app/web/app.css          Abstand zur Statusleiste
 app/update/              wird erzeugt: Liste aller Dateien mit Prüfsumme, daraus aktualisiert sich die App
 app/android/             Android-Projekt, eigene Teile im Ordner io/github/hecksma/maximize:
                          SprachePlugin (Spracherkennung), GeraetPlugin (Wecker, Bildschirm, Satzpause), PauseService und Glocke (Pausenton),
+                         NachtPlugin, NachtService, Nachtgeraeusche und NachtDatei (Nacht messen), Darstellung (Farbe beim Start),
                          SpeicherPlugin (zweite Datenkopie), UpdatePlugin und WebFassung (Updates)
 ```
 
@@ -100,7 +101,8 @@ Der gemeinsame Code fragt mit `window.MaximizeApp`, ob er in der Android-App lä
 Veröffentlichung im Ordner `app` einmal `npm run sync` ausführen und `app/update` mit einchecken, sonst merkt die App nichts davon.
 Startet eine neue Fassung zweimal nicht richtig, kehrt die App von selbst zur vorigen zurück. Nur wenn sich etwas unter
 `app/android` ändert, braucht es eine neue Installationsdatei. Kommt dabei eine Funktion dazu, die der Web-Teil benutzt,
-`ANDROID_STAND` in `UpdatePlugin.java` um 1 erhöhen.
+`ANDROID_STAND` in `UpdatePlugin.java` um 1 erhöhen. Das ist nicht nötig, wenn der Web-Teil
+vorher prüft, ob es die Funktion gibt (`isPluginAvailable`), so wie bei Spracheingabe und „Nacht messen“.
 
 **Daten:** Neben dem Browser-Speicher schreibt die App jede Änderung in die Datei `daten.json` in ihrem eigenen Bereich.
 Einmal am Tag entsteht eine Sicherung in `Dokumente/Maximize`, die letzten 14 bleiben.
@@ -248,3 +250,8 @@ oder Trainings-CSV).
 
 ### 2.14.11
 - Untere Leiste wie in Finanz und Zyklus: Der Inhalt dahinter scheint sichtbar verschwommen durch, die Beschriftung ist etwas kräftiger.
+
+### 2.14.12
+- Schlaf, nur Android-App: „Nacht messen“ unter „Gute Nacht“ (`measure`). Über Nacht wird je Minute gezählt, wie viele Sekunden Bewegung zu hören war (`sound` in der Nacht, etwa 0,5 KB). Der Ton wird nicht gespeichert. Die Nacht zeigt daraus eine Kurve mit „ruhig“ und „unruhig“. Die Schwelle (`RESTLESS_SEC`) ist vorläufig. Schlafphasen wie REM erkennt das nicht.
+- Android-App: Beim Öffnen in Hell blitzt der Hintergrund nicht mehr dunkel auf.
+- Für beides ist einmal eine neue Installationsdatei nötig. Ältere Fassungen bekommen das Update trotzdem, dort fehlt nur die Auswahl. `ANDROID_STAND` bleibt deshalb bei 1.

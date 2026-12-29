@@ -33,6 +33,16 @@
                 android:value="Zeigt die laufende Satzpause im Training und spielt am Ende einen Ton" />
         </service>
 
+        <!-- specialUse nur, um einen nicht erlaubten Start sauber zu beenden (siehe NachtService) -->
+        <service
+            android:name=".NachtService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Beendet eine Messung, die Android nicht erlaubt hat" />
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -62,7 +72,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Aufgaben per Sprache eingeben -->
+    <!-- Nacht messen bei gesperrtem Handy -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- Aufgaben per Sprache eingeben, Nacht messen -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Nur für Android 10 und älter: Sicherung in den Ordner "Dokumente" schreiben -->

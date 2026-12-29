@@ -1,6 +1,6 @@
 # Maximize: Weg zur Android-App
 
-Stand: 29.12.2026, Version 2.14.10.
+Stand: 29.12.2026, Version 2.14.12.
 
 ## Ziel
 
@@ -52,10 +52,16 @@ Bis zum Datenumzug (Etappe 3) bleibt die Web-App die Hauptversion. Die Android-A
 - [x] **Pausenton im Gym** bei gesperrtem Handy, über einen Dienst, der nur während der Pause läuft. Auf dem Handy geprüft (Max, 29.12.2026).
 - [x] **Spracheingabe** in der Android-App über einen eigenen Zusatz (`SprachePlugin`) und Auswertung mit KI (`server/worker.js`). Auf dem Handy geprüft (Max, 29.12.2026).
 - [x] **Hell und Dunkel** mit Automatik. Auf dem Handy noch zu prüfen.
-- [ ] Mit der nächsten Installationsdatei: Fensterhintergrund beim Start (`app_background`, `backgroundColor`) passend zu Hell und Dunkel, heute immer dunkel.
+- [x] Fensterhintergrund beim Start passend zu Hell und Dunkel (2.14.12). Auf dem Handy noch zu prüfen.
 - [ ] **Widgets** für den Startbildschirm. Welche zuerst, ist offen.
 
-### 5. Danach: neue Funktionen
+### 5. Schlaf messen (Experiment, Max, 29.12.2026)
+- [x] Nächte aufzeichnen (2.14.12): pro Nacht wählbar, weil Max nicht immer allein schläft. Nur die Bewegungskurve, kein Ton, alles auf dem Handy. Angezeigt wird „ruhig“ und „unruhig“, keine REM-Phasen.
+- [ ] Auf dem Handy prüfen, ob die Messung eine ganze Nacht durchläuft.
+- [ ] Nach ein bis zwei Wochen mit dem Gefühl am Morgen vergleichen und die Schwelle anpassen.
+- [ ] Erst wenn das passt: sanft wecken in einem Zeitfenster vor der Weckzeit. Der Wecker in der Uhr-App bleibt als Sicherheit.
+
+### 6. Danach: neue Funktionen
 Siehe Ideenliste.
 
 ## Ideenliste
@@ -63,7 +69,6 @@ Siehe Ideenliste.
 **Von Max gewünscht**
 - Einkauf: feine einfarbige Linien-Symbole statt Emojis (rund 160 Stück).
 - Daten auch am PC ansehen. Dafür braucht es Sync mit Konto.
-- Schlaf per Mikrofon verfolgen, später als Experiment.
 
 **Vorschläge von Claude, noch nicht entschieden**
 - Heute-Übersicht als Startseite: Habits, fällige Aufgaben, nächstes Training, Schlafziel.

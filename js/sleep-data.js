@@ -12,6 +12,9 @@
 // Die laufende Nacht liegt separat: { bed: Zeitstempel, wake: Zeitstempel (geplant), time: 'HH:MM' }.
 // Mit Vorwecker zusätzlich pre (Minuten vor der Weckzeit) und preAt (sein Zeitstempel, fehlt, wenn die Zeit dafür nicht reicht).
 // Ohne Wecker steht open: true dabei. Dann ist wake keine Weckzeit, sondern der Zeitpunkt, ab dem Maximize fragt, ob du wach bist.
+// Wird die Nacht gemessen, steht sound: 'on' | 'off' | 'failed' dabei (läuft, von Hand beendet, ging nicht).
+// Eine gemessene Nacht hat zusätzlich sound: { at: 'YYYY-MM-DDTHH:MM' (Beginn der Messung), m: '00300-…' }.
+//   m hat ein Zeichen je Minute: 0-9 und a-z für 0 bis 35 Sekunden hörbare Bewegung, „-“ = nicht gemessen.
 // Erst wenn du am Morgen antwortest, wird daraus ein Eintrag in der Liste.
 
 const SLEEP_KEY = 'maximize-sleep';
@@ -19,10 +22,11 @@ const SLEEP_ACTIVE_KEY = 'maximize-sleep-active';
 const DEFAULT_TAGS = ['Spätes Training', 'Koffein', 'Alkohol', 'Spät gegessen', 'Stress', 'Bildschirm im Bett'];
 const DEFAULT_SICK = ['Schnupfen', 'Husten', 'Halsschmerzen', 'Fieber', 'Kopfschmerzen', 'Magen-Darm'];
 const DT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const SOUND_RE = /^[0-9a-z-]{1,1440}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const PRE_CHOICES = [5, 10, 15], PRE_MAX = 120; // Vorwecker in Minuten
 
-let sleep = { nights: [], draft: null, tags: DEFAULT_TAGS.slice(), sickTags: DEFAULT_SICK.slice(), goalMin: 480, preMin: 0 /* Vorwecker, 0 = aus */, wakeByWeekday: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '07:00'] };
+let sleep = { nights: [], draft: null, tags: DEFAULT_TAGS.slice(), sickTags: DEFAULT_SICK.slice(), goalMin: 480, preMin: 0 /* Vorwecker, 0 = aus */, measure: false /* Nacht per Mikrofon messen */, wakeByWeekday: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '07:00'] };
 let sleepActive = null;
 // Was gerade angezeigt wird (nur im Speicher der Seite)
 const sleepState = { page: 'main', tab: 'night', calMonth: null, calSel: null, openId: null, shown: 14, draftWake: null, askEdit: false, preEdit: false, noAlarm: false, newTagFor: null, newTagKind: 'tag', sickOpen: null, draftOpen: false, asked: false };
@@ -35,7 +39,7 @@ function nightMinutes(n) { return Math.round((parseDT(n.wake) - parseDT(n.bed)) 
 function cleanTag(t) { return typeof t === 'string' ? t.trim().replace(/\s+/g, ' ').slice(0, 24) : ''; }
 
 function sanitizeSleep(raw) {
-  const out = { nights: [], draft: null, tags: [], sickTags: [], goalMin: 480, preMin: 0, wakeByWeekday: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '07:00'] };
+  const out = { nights: [], draft: null, tags: [], sickTags: [], goalMin: 480, preMin: 0, measure: false, wakeByWeekday: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '07:00'] };
   const src = (raw && typeof raw === 'object') ? raw : null;
   if (!src) { out.tags = DEFAULT_TAGS.slice(); out.sickTags = DEFAULT_SICK.slice(); return out; }
   const seen = new Set();
@@ -50,6 +54,7 @@ function sanitizeSleep(raw) {
   });
   if (Number.isFinite(src.goalMin) && src.goalMin >= 240 && src.goalMin <= 720) out.goalMin = Math.round(src.goalMin / 15) * 15;
   if (Number.isInteger(src.preMin) && src.preMin >= 0 && src.preMin <= PRE_MAX) out.preMin = src.preMin;
+  out.measure = src.measure === true;
   if (Array.isArray(src.wakeByWeekday)) {
     for (let i = 0; i < 7; i++) if (typeof src.wakeByWeekday[i] === 'string' && TIME_RE.test(src.wakeByWeekday[i])) out.wakeByWeekday[i] = src.wakeByWeekday[i];
   }
@@ -72,10 +77,12 @@ function sanitizeSleep(raw) {
     const sick = [];
     (Array.isArray(n.sick) ? n.sick : []).slice(0, 12).forEach(t => { const c = cleanTag(t); if (c && !sick.includes(c)) sick.push(c); });
     sick.forEach(t => { if (!out.sickTags.some(x => x.toLowerCase() === t.toLowerCase())) out.sickTags.push(t); });
+    const sound = n.sound && typeof n.sound === 'object' && DT_RE.test(n.sound.at) && SOUND_RE.test(n.sound.m) ? { at: n.sound.at, m: n.sound.m } : null;
     out.nights.push({
       id: n.id, bed: n.bed, wake: n.wake,
       rating: (Number.isInteger(n.rating) && n.rating >= 1 && n.rating <= 5) ? n.rating : null,
-      tags, sick, how: ['plan', 'ok', 'edit', 'manual'].includes(n.how) ? n.how : 'manual'
+      tags, sick, how: ['plan', 'ok', 'edit', 'manual'].includes(n.how) ? n.how : 'manual',
+      ...(sound && { sound })
     });
   });
   out.nights.sort((a, b) => (a.bed < b.bed ? -1 : a.bed > b.bed ? 1 : 0));
@@ -89,6 +96,7 @@ function sanitizeSleepActive(a) {
   const d = new Date(wake);
   const time = (typeof a.time === 'string' && TIME_RE.test(a.time)) ? a.time : pad(d.getHours()) + ':' + pad(d.getMinutes());
   const out = { bed, wake, time };
+  if (['on', 'off', 'failed'].includes(a.sound)) out.sound = a.sound;
   if (a.open === true) { out.open = true; return out; }
   // Nur in der Android-App: Weckzeiten, die an die Uhr-App gingen (die letzte ist die aktuelle)
   const times = (arr) => arr.filter(t => typeof t === 'string' && TIME_RE.test(t)).slice(-10);
@@ -118,7 +126,10 @@ function saveSleepActive() {
     if (sleepActive) localStorage.setItem(SLEEP_ACTIVE_KEY, JSON.stringify(sleepActive));
     else localStorage.removeItem(SLEEP_ACTIVE_KEY);
   } catch (e) { /* nicht kritisch */ }
-  if (!sleepActive && window.MaximizeApp) window.MaximizeApp.clearAskAtWake(); // Nacht beendet: nicht mehr fragen
+  if (!sleepActive && window.MaximizeApp) {
+    window.MaximizeApp.clearAskAtWake(); // Nacht beendet: nicht mehr fragen
+    collectSound();
+  }
 }
 
 // Wiederherstellen aus einer Sicherung: nichts überschreiben. Nächte mit gleicher ID oder gleicher

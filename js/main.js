@@ -53,6 +53,7 @@ let savedView = 'habits';
 try { savedView = localStorage.getItem(VIEW_KEY) || 'habits'; } catch (e) { /* Standard */ }
 setView(savedView);
 maybeAskWake(); // Morgens: hat die Weckzeit gestimmt?
+if (sleepActive) syncMeasure(); else collectSound();
 
 // Wenn du die App über Nacht offen lässt und morgens zurückkehrst, soll sie den neuen Tag zeigen.
 document.addEventListener('visibilitychange', () => {

@@ -7,6 +7,7 @@
   const { registerPlugin } = window.Capacitor;
   const App = registerPlugin('App');
   const Filesystem = registerPlugin('Filesystem');
+  const Nacht = registerPlugin('Nacht'); // eigener Zusatz, siehe NachtPlugin.java
   const Geraet = registerPlugin('Geraet'); // eigener Zusatz, siehe GeraetPlugin.java
   const Notices = registerPlugin('LocalNotifications');
   const Sprache = registerPlugin('Sprache'); // eigener Zusatz, siehe SprachePlugin.java
@@ -218,14 +219,32 @@
       })().catch(e => end(e && e.code === 'erlaubnis' ? 'erlaubnis' : 'fehler'));
       return { stop() { if (over) return; finish(); Sprache.stop().catch(() => {}); } };
     },
+    // Nacht per Mikrofon messen. Fassungen bis 2.14.5 haben den Android-Teil noch nicht.
+    canMeasure: () => window.Capacitor.isPluginAvailable('Nacht'),
+    async allowMeasure() { try { return (await Nacht.allow()).ok === true; } catch (e) { return false; } },
+    // Ergebnis: 'laeuft', 'beendet' (in der Benachrichtigung ausgeschaltet) oder 'fehler'
+    async measure(start, until) { try { return (await Nacht.start({ start, until })).state; } catch (e) { return 'fehler'; } },
+    // Beendet die Messung und gibt { start, curve } zurück
+    async endMeasure() { try { return await Nacht.stop(); } catch (e) { return null; } },
+    clearMeasure(start) { Nacht.clear({ start }).catch(() => {}); },
     // Symbole in Status- und Navigationsleiste: hell auf dunklem Grund und umgekehrt
-    setBars(dark) { window.Capacitor.Plugins.SystemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {}); },
+    setBars(dark) {
+      window.Capacitor.Plugins.SystemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {});
+      this.keepTheme();
+    },
+    // Merkt sich Darstellung und Hintergrund, damit der nächste Start nicht in der falschen Farbe aufblitzt
+    keepTheme() {
+      const root = document.documentElement.dataset, rgb = AREA_BG[root.theme][root.area];
+      Geraet.setTheme({ choice: getTheme(), background: '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('') }).catch(() => {}); // fehlt in älteren Fassungen
+    },
     keepAwake(on) { return Geraet.keepAwake({ on: !!on }).catch(() => {}); },
     // Speichert eine Textdatei im Ordner "Dokumente" des Handys. Ein Download-Link geht in der App nicht.
     saveText(name, text) {
       return Filesystem.writeFile({ path: 'Maximize/' + name, data: text, directory: 'DOCUMENTS', encoding: 'utf8', recursive: true });
     }
   };
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) window.MaximizeApp.keepTheme(); });
 
   // Antwort auf die Benachrichtigung. Erst anmelden, wenn alle Skripte geladen sind,
   // sonst käme die Antwort beim Kaltstart an, bevor die Nacht geladen ist.

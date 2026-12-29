@@ -112,6 +112,119 @@ function finishNight(wakeMs, how) {
   return clean.nights[0];
 }
 
+// ---- Nacht messen (nur Android-App) ----
+// Der Android-Teil hört über Nacht zu und merkt sich je Minute nur, wie viele Sekunden Bewegung zu hören war.
+// Daraus wird „ruhig“ oder „unruhig“. Schlafphasen wie REM lassen sich so nicht zuverlässig erkennen.
+
+const canMeasure = () => !!(window.MaximizeApp && window.MaximizeApp.canMeasure && window.MaximizeApp.canMeasure());
+// Spätestes Ende, falls du morgens nicht antwortest: eine Stunde nach der Weckzeit, ohne Wecker nach 12 Stunden
+const measureUntil = (night) => night.open ? night.bed + 12 * 3600e3 : night.wake + 3600e3;
+
+// Startet die Messung, setzt sie nach einer Unterbrechung fort oder passt ihr Ende an eine neue Weckzeit an.
+async function syncMeasure() {
+  const night = sleepActive;
+  if (!night || (night.sound !== 'on' && night.sound !== 'failed') || !canMeasure() || Date.now() >= measureUntil(night)) return;
+  const state = await window.MaximizeApp.measure(night.bed, measureUntil(night));
+  if (sleepActive !== night) return;
+  const now = state === 'laeuft' ? 'on' : state === 'beendet' ? 'off' : 'failed';
+  if (now === night.sound) return;
+  night.sound = now;
+  saveSleepActive();
+  const el = document.getElementById('soundState');
+  if (el) el.innerHTML = soundStateHtml();
+}
+
+// Holt die Kurve ab, sobald keine Nacht mehr läuft. Auch beim Start der App, falls sie morgens dabei beendet wurde.
+// Gehört die Kurve zu keiner gespeicherten Nacht (abgebrochen oder verworfen), wird sie gelöscht.
+async function collectSound() {
+  if (sleepActive || !canMeasure()) return;
+  const r = await window.MaximizeApp.endMeasure();
+  if (!r || !r.start) return;
+  const at = fmtDT(new Date(r.start)), n = sleep.nights.find(x => x.bed === at);
+  if (n && !n.sound && SOUND_RE.test(r.curve)) {
+    n.sound = { at, m: r.curve };
+    if (!saveSleep()) { delete n.sound; return; } // Speicher voll: beim nächsten Start noch einmal versuchen
+    if (currentView === 'sleep' && !document.getElementById('newTagInput')) renderSleep();
+  }
+  window.MaximizeApp.clearMeasure(r.start);
+}
+
+async function setMeasure(on) {
+  if (on && !(await window.MaximizeApp.allowMeasure())) {
+    showToast('Ohne Zugriff auf das Mikrofon geht das nicht. Du kannst ihn in den Android-Einstellungen unter Apps, Maximize, Berechtigungen erlauben.', 8000);
+    return;
+  }
+  sleep.measure = on;
+  saveSleep();
+  if (currentView === 'sleep') renderSleep();
+}
+
+function measureHtml() {
+  if (!canMeasure()) return '';
+  const btn = (v, text) => '<button type="button" data-act="s-measure" data-v="' + v + '" aria-pressed="' + (sleep.measure === !!v) + '">' + text + '</button>';
+  return '<div class="ne-label">Nacht messen <span>nur wenn du allein schläfst</span></div>'
+    + '<div class="seg" role="group" aria-label="Nacht messen">' + btn(0, 'Aus') + btn(1, 'An') + '</div>'
+    + (sleep.measure ? '<p class="hint" style="margin:8px 0 0;">Leg das Handy ans Ladekabel und neben das Kopfkissen. Der Ton wird nicht gespeichert.</p>' : '');
+}
+
+function soundStateHtml() {
+  const s = sleepActive && sleepActive.sound;
+  if (!s) return '';
+  const text = s === 'on' ? 'Die Nacht wird gemessen. Lass das Handy am Ladekabel.' : s === 'off' ? 'Die Messung ist beendet.' : 'Die Messung konnte nicht starten. Der Wecker ist davon nicht betroffen.';
+  return '<p class="hint" style="margin:16px 0 0;">' + text + '</p>'
+    + (s === 'on' ? '<button type="button" class="tool-btn" data-act="s-measure-stop" style="margin-top:10px;">Messung beenden</button>' : '');
+}
+
+// Ab so vielen Sekunden Bewegung in 10 Minuten gilt der Abschnitt als unruhig. Vorläufiger Wert:
+// Einmal umdrehen dauert meist nur ein paar Sekunden. Nach den ersten Wochen mit dem Gefühl am Morgen vergleichen.
+const SOUND_BLOCK = 10, RESTLESS_SEC = 15;
+
+// Abschnitte von 10 Minuten zwischen Einschlafen und Aufstehen: { from, sec } oder sec = null, wenn nicht gemessen
+function soundBlocks(n) {
+  const start = parseDT(n.sound.at).getTime(), bed = parseDT(n.bed).getTime(), wake = parseDT(n.wake).getTime();
+  const out = [];
+  for (let t = bed; t + 5 * 60000 <= wake; t += SOUND_BLOCK * 60000) {
+    let sec = 0, count = 0;
+    for (let i = 0; i < SOUND_BLOCK; i++) {
+      const at = t + i * 60000, c = at < wake ? n.sound.m[Math.round((at - start) / 60000)] : undefined;
+      if (c !== undefined && c !== '-') { sec += parseInt(c, 36); count++; }
+    }
+    out.push({ from: new Date(t), to: new Date(Math.min(wake, t + SOUND_BLOCK * 60000)), sec: count >= 5 ? sec : null });
+  }
+  return out;
+}
+
+// Balken je 10 Minuten. Die unsichtbaren Punkte darüber machen das Antippen möglich (siehe selectChartPoint).
+function soundHtml(n) {
+  if (!n.sound) return '';
+  const blocks = soundBlocks(n), got = blocks.filter(b => b.sec !== null);
+  const head = '<div class="ne-label">Ruhe in der Nacht';
+  if (got.length < 3) return head + '</div><p class="hint" style="margin:0;">Es wurde zu wenig gemessen.</p>';
+  const calm = got.filter(b => b.sec < RESTLESS_SEC).length;
+  const W = chartWidth() - 36, H = 92, T = 6, B = 20, cap = 60, step = W / blocks.length; // 36 = Innenabstand der Karte
+  const base = H - B, h = (s) => Math.max(2, Math.min(cap, s) / cap * (base - T));
+  const bars = blocks.map((b, i) => {
+    if (b.sec === null) return '';
+    const bh = h(b.sec), x = i * step, restless = b.sec >= RESTLESS_SEC;
+    const tip = clockText(b.from) + ' – ' + clockText(b.to) + ' · ' + (restless ? 'unruhig' : 'ruhig') + ' · ' + b.sec + ' s Bewegung';
+    return '<rect x="' + (x + step * 0.12).toFixed(1) + '" y="' + (base - bh).toFixed(1) + '" width="' + (step * 0.76).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1" ' + (restless ? 'fill="var(--accent)"' : 'fill="var(--muted)" opacity="0.5"') + '/>'
+      + '<circle cx="' + (x + step / 2).toFixed(1) + '" cy="' + (base - bh).toFixed(1) + '" r="0" fill="var(--accent)" data-tip="' + escapeHtml(tip) + '"/>';
+  }).join('');
+  // Volle Stunden als Beschriftung, so viele wie nebeneinander passen
+  const bed = parseDT(n.bed).getTime(), span = blocks.length * SOUND_BLOCK * 60000, hours = [];
+  const first = new Date(bed); first.setMinutes(0, 0, 0);
+  for (let t = first.getTime() + 3600e3; t < bed + span; t += 3600e3) hours.push(t);
+  const every = Math.max(1, Math.ceil(hours.length * 40 / W));
+  const labels = hours.filter((t, i) => i % every === 0).map(t => {
+    const x = (t - bed) / span * W;
+    return x < 16 || x > W - 16 ? '' : '<text x="' + x.toFixed(1) + '" y="' + (H - 5) + '" fill="var(--muted)" font-size="11" text-anchor="middle">' + clockText(new Date(t)) + '</text>';
+  }).join('');
+  return head + ' <span>' + Math.round(100 * calm / got.length) + ' % ruhig</span></div>'
+    + '<svg class="chart-svg sound-chart" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Bewegung in der Nacht. Antippen zeigt Werte.">'
+    + '<line x1="0" y1="' + base + '" x2="' + W + '" y2="' + base + '" stroke="var(--line)"/>' + bars + labels + '</svg>'
+    + '<p class="stats-note" style="margin:4px 2px 0;"><span class="leg" style="margin-left:0;background:var(--muted);opacity:0.5"></span> ruhig <span class="leg" style="background:var(--accent)"></span> unruhig' + (got.length < blocks.length ? ' · Lücken wurden nicht gemessen' : '') + '</p>';
+}
+
 // ---- Editor einer Nacht (Gefühl, Notizen, Zeiten) ----
 
 // Notiz-Knöpfe und der eingeklappte Bereich "Krank?" (für eine Nacht oder für die kommende Nacht, nid = 'draft')
@@ -142,6 +255,7 @@ function nightEditorHtml(n) {
   return '<div class="night-ed">'
     + '<div class="time-line"><span class="tl-text"><span><b>' + clockText(parseDT(n.bed)) + '</b> bis <b>' + clockText(parseDT(n.wake)) + '</b> Uhr</span><span class="tl-sub">' + fmtDur(nightMinutes(n)) + ' Schlaf</span></span>'
     +   '<button type="button" class="tool-btn" data-act="s-times" data-id="' + nid + '">Zeiten ändern</button></div>'
+    + soundHtml(n)
     + '<div class="ne-label">Wie fühlst du dich? <span>1 = müde, 5 = fit</span></div>'
     + '<div class="chips wrap">' + [1, 2, 3, 4, 5].map(v => '<button type="button" class="chip" data-act="s-rate" data-id="' + nid + '" data-v="' + v + '" aria-pressed="' + (n.rating === v) + '">' + v + '</button>').join('') + '</div>'
     + '<div class="ne-label">Notizen zur Nacht <span>optional · lange drücken zum Bearbeiten</span></div>'
@@ -236,6 +350,7 @@ function goodNightHtml() {
     + '<div class="ne-label">Vorschlag nach Schlafzyklen <span>etwa 90 Minuten pro Zyklus</span></div>'
     + '<div class="chips wrap">' + chips + '</div>'
     + preWakeHtml())
+    + measureHtml()
     + draftBoxHtml()
     + '<div class="start-row" style="margin-top:16px;"><button type="button" class="btn primary" data-act="s-start">Gute Nacht</button></div></div>';
 }
@@ -245,6 +360,7 @@ function sleepingHtml() {
   if (a.open) return '<div class="stats-title" style="margin-top:20px;">Gute Nacht</div>'
     + '<div class="night-card sleeping"><div class="big-time">' + clockText(new Date(a.bed)) + '</div>'
     + '<p class="hint" id="sleepLeft" style="margin:0 0 12px;">' + sleepLeftText() + '</p>'
+    + '<div id="soundState">' + soundStateHtml() + '</div>'
     + draftBoxHtml()
     + '<div class="end-row"><button type="button" class="btn danger" data-act="s-cancel">Abbrechen</button>'
     + '<button type="button" class="btn" data-act="s-up">Jetzt aufgestanden</button></div></div>';
@@ -254,6 +370,7 @@ function sleepingHtml() {
     + '<label class="ne-label" for="sleepWake2">Weckzeit ändern</label>'
     + '<input type="text" readonly id="sleepWake2" class="time-input tp" data-tp="time" data-title="Wecken um" value="' + a.time + '" aria-label="Weckzeit" />'
     + '<div id="alarmHint">' + alarmHintHtml() + '</div>'
+    + '<div id="soundState">' + soundStateHtml() + '</div>'
     + draftBoxHtml()
     + (a.preAt && Date.now() >= a.preAt ? '<button type="button" class="btn pre-up" data-act="s-up-pre">Um ' + preTime(a) + ' aufgestanden</button>' : '')
     + '<div class="end-row"><button type="button" class="btn danger" data-act="s-cancel">Abbrechen</button>'
@@ -447,15 +564,22 @@ sleepEl.addEventListener('click', (e) => {
   else if (act === 's-pre') setPreMin(Number(b.dataset.v));
   else if (act === 's-pre-own') { sleepState.preEdit = true; renderSleep(); document.getElementById('preInput').focus(); }
   else if (act === 's-pre-save') savePreInput();
+  else if (act === 's-measure') setMeasure(b.dataset.v === '1');
+  else if (act === 's-measure-stop') {
+    sleepActive.sound = 'off'; saveSleepActive(); renderSleep();
+    window.MaximizeApp.endMeasure(); // die Kurve bis hierhin bleibt liegen und kommt morgens zur Nacht
+  }
   else if (act === 's-mode') { sleepState.noAlarm = b.dataset.v === '1'; sleepState.preEdit = false; renderSleep(); }
   else if (act === 's-wake-later') askLater();
   else if (act === 's-start' && sleepState.noAlarm) {
     const now = Date.now(), ask = now + ASK_FIRST;
     sleepActive = { bed: now, wake: ask, time: clockText(new Date(ask)), open: true };
+    if (sleep.measure && canMeasure()) sleepActive.sound = 'on';
     saveSleepActive();
     // Gilt nur für diese Nacht, damit am nächsten Abend nicht unbemerkt der Wecker fehlt
     sleepState.noAlarm = false; sleepState.asked = false; sleepState.askEdit = false;
     renderSleep(); window.scrollTo(0, 0);
+    syncMeasure();
     if (window.MaximizeApp) window.MaximizeApp.askIfAwake(ask);
   }
   else if (act === 's-start') {
@@ -464,12 +588,16 @@ sleepEl.addEventListener('click', (e) => {
     if (!TIME_RE.test(time)) return;
     const now = Date.now(), wake = nextWake(time, now);
     sleepActive = { bed: now, wake: wake.getTime(), time };
+    if (sleep.measure && canMeasure()) sleepActive.sound = 'on';
     if (sleep.preMin) { sleepActive.pre = sleep.preMin; setPreAt(sleepActive); }
     sleep.wakeByWeekday[weekdayIdx(wake)] = time;
     saveSleep(); saveSleepActive();
     sleepState.draftWake = null; sleepState.asked = false; sleepState.askEdit = false;
     renderSleep(); window.scrollTo(0, 0);
-    sendAlarm();
+    // Zuerst die Messung: Android erlaubt das Mikrofon nur, solange Maximize vorne ist, und gleich legt sich die Uhr-App davor.
+    // Der Wecker wartet darauf höchstens 3 Sekunden.
+    if (sleepActive.sound) Promise.race([syncMeasure(), new Promise(r => setTimeout(r, 3000))]).catch(() => {}).then(sendAlarm);
+    else sendAlarm();
   }
   else if (act === 's-alarms') window.MaximizeApp.showAlarms().then(ok => { if (!ok) showToast('Die Uhr-App ließ sich nicht öffnen.', 4000); });
   else if (act === 's-cancel') { if (twoStep(b, 'Wirklich abbrechen?')) { const on = alarmStillOn(sleepActive); sleepActive = null; saveSleepActive(); renderSleep(); if (on) showToast(on, 8000); } }
@@ -541,6 +669,7 @@ sleepEl.addEventListener('change', (e) => {
     saveSleepActive();
     document.getElementById('sleepBig').textContent = sleepActive.time;
     document.getElementById('alarmHint').innerHTML = alarmHintHtml();
+    syncMeasure();
     if ((sleepActive.alarms || []).slice(-1)[0] !== sleepActive.time) sendAlarm();
     document.getElementById('sleepLeft').textContent = sleepLeftText();
   }
@@ -783,7 +912,7 @@ function sleepTick() {
   }
 }
 setInterval(sleepTick, 20000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { sleepState.asked = false; maybeAskWake(); if (currentView === 'sleep') renderSleep(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { sleepState.asked = false; maybeAskWake(); if (currentView === 'sleep') renderSleep(); syncMeasure(); } });
 
 // ======================================================================
 // Schlaf: Statistik
