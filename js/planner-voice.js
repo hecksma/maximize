@@ -246,7 +246,7 @@ document.getElementById('vsGo').addEventListener('click', () => {
     const title = x.title.trim();
     if (!x.on || !title || planner.tasks.length >= 3000) return;
     const due = x.due || (x.repeat ? today : null);
-    planner.tasks.push({ id: newId(), title: title.slice(0, 120), note: '', due, time: due ? (x.time || '') : '', prio: x.prio ? 1 : 0, label: '', subs: [], repeat: x.repeat, done: null, created: today });
+    planner.tasks.push({ id: newId(), title: title.slice(0, 120), note: '', due, time: due ? (x.time || '') : '', prio: x.prio ? 1 : 0, label: '', subs: [], repeat: x.repeat, remind: due && x.time ? 0 : null, done: null, created: today });
     n++;
   });
   if (!n) return;

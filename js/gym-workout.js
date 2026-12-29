@@ -52,6 +52,7 @@ function loadActive() {
     restAlerted = !active.restEnd || active.restEnd <= Date.now();
     holdScreen();
     ensureTicker();
+    syncRest();
   } else {
     releaseScreen();
   }
@@ -62,6 +63,14 @@ function saveActive() {
     if (active) localStorage.setItem(ACTIVE_KEY, JSON.stringify(active));
     else localStorage.removeItem(ACTIVE_KEY);
   } catch (e) { /* nicht kritisch */ }
+  syncRest();
+}
+
+// In der Android-App überwacht ein eigener Dienst die Pause, damit Ton und Vibration auch bei gesperrtem Handy kommen
+function syncRest() {
+  if (!window.MaximizeApp) return;
+  const until = active && active.restEnd > Date.now() ? active.restEnd : 0;
+  window.MaximizeApp.rest(until, settings.sound, settings.vibrate);
 }
 
 // Ein Eintrag für eine Übung, vorausgefüllt mit den Werten vom letzten Mal
@@ -100,6 +109,7 @@ function startWorkout(routine) {
   };
   saveActive();
   prepareAudio();
+  if (window.MaximizeApp) window.MaximizeApp.askNotifications(); // damit die Restzeit auf dem Sperrbildschirm steht
   holdScreen();
   ensureTicker();
   renderGym();
@@ -316,6 +326,7 @@ function playTick() {
 }
 
 function alertRestOver() {
+  if (window.MaximizeApp) return; // macht der Android-Teil, siehe syncRest
   if (settings.sound) beep();
   if (settings.vibrate && navigator.vibrate) { try { navigator.vibrate(700); } catch (e) { /* egal */ } }
 }

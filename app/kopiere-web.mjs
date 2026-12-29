@@ -1,6 +1,7 @@
 // Kopiert die Web-App in den Ordner www, aus dem die Android-App gebaut wird.
 // Die Web-App selbst bleibt unverändert, GitHub Pages läuft also weiter wie bisher.
-import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,4 +30,18 @@ ersetze(/(<link rel="stylesheet" href="css\/style\.css[^>]*>)/, '$1\n<link rel="
 ersetze(/(<script src="js\/core\.js)/, '<script src="capacitor.js"></script>\n<script src="native.js"></script>\n$1');
 if (/https:\/\/fonts\./.test(html)) throw new Error('index.html lädt noch Schriften aus dem Internet.');
 writeFileSync(join(www, 'index.html'), html);
-console.log('Web-App nach app/www kopiert.');
+// ---- Update für schon installierte Apps ----
+// app/update/update.json nennt alle Dateien mit Prüfsumme. Nach dem Push auf main holt sich die App damit
+// die neue Fassung über GitHub Pages. Nur index.html liegt extra dort, weil sie oben angepasst wurde.
+const text = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+const update = join(hier, 'update');
+mkdirSync(update, { recursive: true });
+writeFileSync(join(update, 'index.html'), html);
+const version = text(join(web, 'js/core.js')).match(/APP_VERSION = '([\d.]+)'/)[1];
+const android = Number(text(join(hier, 'android/app/src/main/java/io/github/hecksma/maximize/UpdatePlugin.java')).match(/ANDROID_STAND = (\d+)/)[1]);
+const files = [
+  ['index.html', 'app/update/index.html'], ['native.js', 'app/web/native.js'], ['app.css', 'app/web/app.css'], ['css/style.css', 'css/style.css'],
+  ...readdirSync(join(web, 'js')).filter(f => f.endsWith('.js')).sort().map(f => ['js/' + f, 'js/' + f])
+].map(([to, from]) => ({ to, from, sha256: createHash('sha256').update(text(join(web, from))).digest('hex') }));
+writeFileSync(join(update, 'update.json'), JSON.stringify({ version, android, files }, null, 1) + '\n');
+console.log('Web-App nach app/www kopiert, Update ' + version + ' vorbereitet.');

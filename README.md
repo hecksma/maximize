@@ -20,6 +20,7 @@ js/sleep-view.js    Schlaf: Gute-Nacht-Ablauf, Morgenfrage, Notizen/Symptome, St
 js/planner-data.js  Planner: Daten (Aufgaben, Notizen, Labels, Wiederholungen)
 js/planner-view.js  Planner: Anzeige, Aufgaben- und Notiz-Fenster, Checklisten, Suche
 js/planner-voice.js Planner: Aufgaben per Sprache oder als Liste, Erkennung von Datum und Uhrzeit
+js/reminders.js     Planner: Erinnerungen (nur Android-App)
 js/shop-data.js     Einkauf: Katalog, Erkennung, Statistik-Daten
 js/shop-view.js     Einkauf: Anzeige
 js/secret.js        Planner: Geheimbereich (geheimes Zeichen, PIN, Sperre)
@@ -81,10 +82,29 @@ Der Ordner `app/` verpackt dieselben Web-Dateien mit [Capacitor](https://capacit
 app/kopiere-web.mjs      kopiert die Web-App nach app/www und ergänzt Schriften und Android-Brücke
 app/web/native.js        Brücke: Wecker, Bildschirm anlassen, Sicherung speichern, Zurück-Geste
 app/web/app.css          Schriften und Abstand zur Statusleiste
-app/android/             Android-Projekt, eigene Teile in GeraetPlugin.java
+app/update/              wird erzeugt: Liste aller Dateien mit Prüfsumme, daraus aktualisiert sich die App
+app/android/             Android-Projekt, eigene Teile im Ordner io/github/hecksma/maximize:
+                         GeraetPlugin (Wecker, Bildschirm, Satzpause), PauseService und Glocke (Pausenton),
+                         SpeicherPlugin (zweite Datenkopie), UpdatePlugin und WebFassung (Updates)
 ```
 
 Der gemeinsame Code fragt mit `window.MaximizeApp`, ob er in der Android-App läuft. Im Browser gibt es das nicht.
+
+**Updates:** Die App holt neue Fassungen des Web-Teils selbst von GitHub Pages, sobald sie auf `main` sind. Vor jeder
+Veröffentlichung im Ordner `app` einmal `npm run sync` ausführen und `app/update` mit einchecken, sonst merkt die App nichts davon.
+Startet eine neue Fassung zweimal nicht richtig, kehrt die App von selbst zur vorigen zurück. Nur wenn sich etwas unter
+`app/android` ändert, braucht es eine neue Installationsdatei. Kommt dabei eine Funktion dazu, die der Web-Teil benutzt,
+`ANDROID_STAND` in `UpdatePlugin.java` um 1 erhöhen.
+
+**Daten:** Neben dem Browser-Speicher schreibt die App jede Änderung in die Datei `daten.json` in ihrem eigenen Bereich.
+Einmal am Tag entsteht eine Sicherung in `Dokumente/Maximize`, die letzten 14 bleiben.
+
+**Signatur:** Installationsdateien (`gradlew assembleRelease`) brauchen den festen Schlüssel. `MAXIMIZE_SIGNATUR` zeigt auf seine
+`signatur.properties`. Der Schlüssel liegt außerhalb des Repositorys. Geht er verloren, muss die App neu installiert werden.
+
+### Mit Android Studio ausprobieren
+
+Eine so gestartete App hat eine andere Signatur und lässt sich nicht über die richtige installieren.
 
 Einmalig auf dem PC: [Node 24](https://nodejs.org) und [Android Studio](https://developer.android.com/studio) installieren.
 Auf dem Handy die Entwickleroptionen freischalten (siebenmal auf die Build-Nummer tippen) und „USB-Debugging" einschalten.
@@ -166,3 +186,9 @@ oder Trainings-CSV).
 
 ### 2.14.2
 - Schlaf: Unter 20 Minuten oder über 24 Stunden erscheint jetzt der wirkliche Grund statt „Speicher voll?". Eine Nacht lässt sich bei der Morgenfrage auch verwerfen.
+
+### 2.14.3
+- Android-App: aktualisiert ihren Web-Teil selbst, feste Signatur, zweite Datenkopie in einer Datei und tägliche Sicherung.
+- Android-App, Planner: Erinnerungen für Aufgaben (`remind`: Minuten vorher) und Notizen (`remindAt`), mit „Erledigt" direkt in der Benachrichtigung.
+- Android-App, Gym: Die Satzpause läuft als Anzeige auf dem Sperrbildschirm weiter, Glocke und Vibration kommen auch bei gesperrtem Handy.
+- Sicherungen enthalten jetzt die Einstellungen (Wochenansicht, Ton, Vibration). Sie werden nur auf einem leeren Gerät übernommen.

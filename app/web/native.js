@@ -9,12 +9,149 @@
   const Filesystem = registerPlugin('Filesystem');
   const Geraet = registerPlugin('Geraet'); // eigener Zusatz, siehe GeraetPlugin.java
   const Notices = registerPlugin('LocalNotifications');
+  const Update = registerPlugin('Update'); // eigener Zusatz, siehe UpdatePlugin.java
   const WAKE_NOTICE = 1; // feste Nummer: Eine neue Weckzeit ersetzt die alte Benachrichtigung
+  const WAKE_ACTIONS = { id: 'aufstehen', actions: [{ id: 'yes', title: 'Ja' }, { id: 'other', title: 'Andere Zeit' }] };
 
   // Damit style.css-Ergänzungen in app.css nur hier greifen
   document.documentElement.classList.add('app');
 
+  // ---- Zweite Kopie der Daten (siehe SpeicherPlugin.java) ----
+  // Jede Änderung im Browser-Speicher landet kurz danach auch in einer Datei der App. Beide tragen einen
+  // „Stand" (Zeitstempel). Ist die Datei beim Start neuer, wurde der Browser-Speicher geleert oder
+  // nicht mehr rechtzeitig geschrieben. Dann kommen die Daten aus der Datei zurück.
+  const STAND = 'maximize-stand';
+  const store = window.localStorage, setItem = Storage.prototype.setItem, removeItem = Storage.prototype.removeItem;
+  const isOurs = (k) => typeof k === 'string' && k.indexOf('maximize-') === 0;
+  const standOf = (v) => Number(v) || 0;
+
+  (function restore() {
+    let copy = null;
+    try { copy = JSON.parse(window.MaximizeSpeicher.lesen() || 'null'); } catch (e) { return; }
+    if (!copy || typeof copy !== 'object' || standOf(copy[STAND]) <= standOf(store.getItem(STAND))) return;
+    Object.keys(store).filter(isOurs).forEach(k => removeItem.call(store, k));
+    Object.keys(copy).filter(k => isOurs(k) && typeof copy[k] === 'string').forEach(k => setItem.call(store, k, copy[k]));
+  })();
+
+  let copyTimer = null;
+  function writeCopy() {
+    clearTimeout(copyTimer); copyTimer = null;
+    if (!window.MaximizeSpeicher) return;
+    const all = {};
+    Object.keys(store).filter(isOurs).forEach(k => { all[k] = store.getItem(k); });
+    window.MaximizeSpeicher.schreiben(JSON.stringify(all));
+  }
+  function changed(k) {
+    if (!isOurs(k)) return;
+    setItem.call(store, STAND, String(Math.max(Date.now(), standOf(store.getItem(STAND)) + 1)));
+    if (!copyTimer) copyTimer = setTimeout(writeCopy, 400);
+  }
+  Storage.prototype.setItem = function (k, v) { setItem.call(this, k, v); if (this === store) changed(k); };
+  Storage.prototype.removeItem = function (k) { removeItem.call(this, k); if (this === store) changed(k); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && copyTimer) writeCopy(); });
+
+  // ---- Updates des Web-Teils ----
+  // Neue Fassungen kommen von derselben Adresse wie die Web-App. Jede Datei wird mit ihrer Prüfsumme verglichen,
+  // damit nie alte und neue Dateien gemischt starten.
+  const UPDATE_BASE = 'https://hecksma.github.io/maximize/';
+  let startOk = true;
+  window.addEventListener('error', () => { startOk = false; });
+
+  const newer = (a, b) => {
+    const x = a.split('.').map(Number), y = b.split('.').map(Number);
+    for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    return false;
+  };
+  async function load(path) {
+    const res = await fetch(UPDATE_BASE + path, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Antwort ' + res.status);
+    return res.text();
+  }
+  async function sha256(text) {
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Ergebnis: { result: 'ready' | 'none' | 'app' | 'failed', version }
+  async function lookForUpdate() {
+    try {
+      const info = JSON.parse(await load('app/update/update.json')), state = await Update.state();
+      if (!newer(info.version, APP_VERSION) || info.version === state.bad) return { result: 'none' };
+      if (info.android > state.android) return { result: 'app', version: info.version };
+      if (state.waiting !== info.version) {
+        const files = {};
+        await Promise.all(info.files.map(async f => {
+          const text = await load(f.from);
+          if (await sha256(text) !== f.sha256) throw new Error('Prüfsumme passt nicht: ' + f.to);
+          files[f.to] = text;
+        }));
+        await Update.install({ version: info.version, files });
+      }
+      return { result: 'ready', version: info.version };
+    } catch (e) { return { result: 'failed' }; }
+  }
+  let looking = null, lastLook = 0;
+
+  // ---- Erinnerungen ----
+  const REMINDER_MIN = 1000; // Nummern darunter gehören festen Benachrichtigungen
+  let reminderKey = null;
+
   window.MaximizeApp = {
+    checkUpdate() {
+      if (!looking) { lastLook = Date.now(); looking = lookForUpdate().finally(() => { looking = null; }); }
+      return looking;
+    },
+    applyUpdate() { if (copyTimer) writeCopy(); return Update.apply(); },
+    // Übernimmt die Liste aller anstehenden Erinnerungen: { id, at, title, body, kind, ref, due }.
+    // keep = Nummern, deren schon angezeigte Benachrichtigung stehen bleiben darf (Aufgabe noch offen).
+    async setReminders(list, keep) {
+      const key = JSON.stringify([list, keep]);
+      if (key === reminderKey) return true;
+      reminderKey = key;
+      try {
+        const ids = new Set(list.map(r => r.id)), kept = new Set(keep);
+        const pending = (await Notices.getPending()).notifications.filter(n => n.id >= REMINDER_MIN && !ids.has(n.id) && !kept.has(n.id));
+        if (pending.length) await Notices.cancel({ notifications: pending.map(n => ({ id: n.id })) });
+        const shown = (await Notices.getDeliveredNotifications()).notifications.filter(n => n.id >= REMINDER_MIN && !kept.has(n.id) && !ids.has(n.id));
+        if (shown.length) await Notices.removeDeliveredNotifications({ notifications: shown });
+        if (!list.length || !(await this.askNotifications())) return true;
+        await Notices.createChannel({ id: 'erinnerungen', name: 'Erinnerungen', importance: 4, visibility: 1, vibration: true });
+        await Notices.registerActionTypes({ types: [WAKE_ACTIONS, { id: 'aufgabe', actions: [{ id: 'done', title: 'Erledigt' }] }] });
+        await Notices.schedule({ notifications: list.map(r => ({
+          id: r.id, title: r.title, body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true }, channelId: 'erinnerungen',
+          actionTypeId: r.kind === 'task' ? 'aufgabe' : undefined, smallIcon: 'ic_stat_maximize', iconColor: '#E8A33D',
+          extra: { kind: r.kind, ref: r.ref, due: r.due }
+        })) });
+        return true;
+      } catch (e) { reminderKey = null; return false; }
+    },
+    // Fragt nach der Erlaubnis für Benachrichtigungen. Ohne again nur, wenn noch nie gefragt wurde.
+    async askNotifications(again) {
+      try {
+        let p = (await Notices.checkPermissions()).display;
+        if (p === 'prompt' || (again && p === 'prompt-with-rationale')) p = (await Notices.requestPermissions()).display;
+        return p === 'granted';
+      } catch (e) { return false; }
+    },
+    // Satzpause bis „until" (0 = keine). Ton und Vibration am Ende übernimmt der Android-Teil.
+    rest(until, sound, vibrate) {
+      const key = until + '|' + sound + '|' + vibrate;
+      if (key === this._rest) return;
+      this._rest = key;
+      Geraet.rest({ until, sound, vibrate }).catch(() => {});
+    },
+    // Tägliche Sicherung in Dokumente/Maximize. Die letzten 14 bleiben, von Hand erstellte rührt die App nicht an.
+    async autoBackup(day, text) {
+      const name = (n) => 'maximize-sicherung-auto-' + day + n + '.json';
+      try { await this.saveText(name(''), text); }
+      // Nach einer Neuinstallation gehört die Datei von heute noch der alten App und lässt sich nicht ersetzen
+      catch (e) { try { await this.saveText(name('-' + Date.now()), text); } catch (e2) { return false; } }
+      try {
+        const { files } = await Filesystem.readdir({ path: 'Maximize', directory: 'DOCUMENTS' });
+        const old = files.map(f => f.name).filter(n => /^maximize-sicherung-auto-.*\.json$/.test(n)).sort().slice(0, -14);
+        for (const n of old) await Filesystem.deleteFile({ path: 'Maximize/' + n, directory: 'DOCUMENTS' }).catch(() => {});
+      } catch (e) { /* Aufräumen ist nicht kritisch */ }
+      return true;
+    },
     // Übergibt einen einmaligen Wecker an die Uhr-App. Android meldet nur, ob die Uhr-App den Auftrag
     // angenommen hat, nicht, ob der Wecker wirklich steht.
     async setAlarm(time) {
@@ -29,7 +166,7 @@
     async askAtWake(wake, time) {
       try {
         await Notices.createChannel({ id: 'aufstehen', name: 'Aufstehen bestätigen', importance: 2, visibility: 1 });
-        await Notices.registerActionTypes({ types: [{ id: 'aufstehen', actions: [{ id: 'yes', title: 'Ja' }, { id: 'other', title: 'Andere Zeit' }] }] });
+        await Notices.registerActionTypes({ types: [WAKE_ACTIONS] });
         await Notices.schedule({ notifications: [{
           id: WAKE_NOTICE, title: 'Um ' + time + ' aufgestanden?', body: 'Tippe auf „Ja“, um die Nacht zu speichern.',
           schedule: { at: new Date(wake), allowWhileIdle: true }, channelId: 'aufstehen', actionTypeId: 'aufstehen',
@@ -56,9 +193,16 @@
   // sonst käme die Antwort beim Kaltstart an, bevor die Nacht geladen ist.
   document.addEventListener('DOMContentLoaded', () => {
     Notices.addListener('localNotificationActionPerformed', ({ actionId, notification }) => {
-      const wake = notification && notification.extra && notification.extra.wake;
-      if (wake) answerWakeNotice(wake, actionId);
+      const x = notification && notification.extra;
+      if (!x) return;
+      if (x.wake) answerWakeNotice(x.wake, actionId);
+      else if (x.kind) answerReminder(x, actionId);
     });
+  });
+
+  // Ist alles ohne Fehler geladen, gilt eine neue Fassung als gut. Sonst kehrt die App zur vorigen zurück.
+  window.addEventListener('load', () => {
+    if (startOk && typeof appStarted !== 'undefined') Update.ready({ version: APP_VERSION }).catch(() => {});
   });
 
   // Zurück-Geste: erst Ebenen in der App schließen, dann die App in den Hintergrund legen

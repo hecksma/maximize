@@ -8,6 +8,7 @@ const plannerEl = document.getElementById('plannerContent');
 const plannerState = { tab: 'tasks', q: '', filter: '', doneOpen: false };
 
 const REPEAT_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></svg>';
+const BELL_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>';
 const PIN_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M14.5 3.5l6 6-2.2.7-3.6 3.6.4 4.2-1.3 1.3-3.4-3.4-5 5-1-1 5-5-3.4-3.4 1.3-1.3 4.2.4 3.6-3.6z"/></svg>';
 
 // ---- Hilfen ----
@@ -64,7 +65,7 @@ function taskCardHtml(t, today) {
   const subsDone = t.subs.filter(s => s.done).length;
   const bits = [];
   if (t.prio) bits.push('<span class="tm prio">!</span>');
-  if (t.due && !t.done) bits.push('<span class="tm' + (t.due < today ? ' late' : t.due === today ? ' now' : '') + '">' + dueText(t.due, today) + (t.time ? ', ' + t.time : '') + '</span>');
+  if (t.due && !t.done) bits.push('<span class="tm' + (t.due < today ? ' late' : t.due === today ? ' now' : '') + '">' + dueText(t.due, today) + (t.time ? ', ' + t.time : '') + (canRemind() && t.remind !== null && t.remind !== undefined ? ' ' + BELL_SVG : '') + '</span>');
   if (t.repeat) bits.push('<span class="tm rep">' + REPEAT_SVG + ' ' + repeatText(t.repeat) + '</span>');
   if (t.subs.length) bits.push('<span class="tm">' + subsDone + '/' + t.subs.length + '</span>');
   if (t.label) bits.push('<span class="tm lbl">' + escapeHtml(t.label) + '</span>');
@@ -108,6 +109,9 @@ function noteMatches(n) {
   return (n.title + ' ' + n.text + ' ' + (n.items || []).map(i => i.t).join(' ')).toLowerCase().indexOf(q) >= 0;
 }
 
+// Eine vergangene Erinnerung zählt nicht mehr
+function noteRemindActive(n) { return canRemind() && !n.secret && !!n.remindAt && parseDT(n.remindAt).getTime() > Date.now(); }
+
 function noteCardHtml(n) {
   let body = '';
   if (n.items) {
@@ -131,7 +135,8 @@ function noteCardHtml(n) {
   return '<button type="button" class="note-card" data-act="n-open" data-id="' + n.id + '">'
     + '<span class="note-top"><span class="note-title">' + escapeHtml(n.title || (n.items ? 'Checkliste' : 'Notiz')) + '</span>'
     + (n.pinned ? '<span class="pin" aria-label="Angeheftet">' + PIN_SVG + '</span>' : '') + '</span>'
-    + body + (n.label ? '<span class="task-meta"><span class="tm lbl">' + escapeHtml(n.label) + '</span></span>' : '')
+    + body + (n.label || noteRemindActive(n) ? '<span class="task-meta">' + (noteRemindActive(n) ? '<span class="tm">' + BELL_SVG + ' ' + remindText(n.remindAt) + '</span>' : '')
+      + (n.label ? '<span class="tm lbl">' + escapeHtml(n.label) + '</span>' : '') + '</span>' : '')
     + '</button>';
 }
 
@@ -204,7 +209,7 @@ function plannerQuickAdd() {
   if (!title) return;
   if (plannerState.tab === 'shop') { shopQuickAdd(title); return; }
   if (plannerState.tab === 'tasks') {
-    planner.tasks.push({ id: newId(), title, note: '', due: null, time: '', prio: 0, label: '', subs: [], repeat: null, done: null, created: todayStr() });
+    planner.tasks.push({ id: newId(), title, note: '', due: null, time: '', prio: 0, label: '', subs: [], repeat: null, remind: null, done: null, created: todayStr() });
   } else {
     planner.notes.unshift({ id: newId(), title, text: '', items: null, label: '', pinned: false, secret: plannerState.tab === 'secret', created: Date.now(), updated: Date.now() });
   }
@@ -217,6 +222,18 @@ function plannerPlus() {
   else plannerState.tab === 'tasks' ? openTaskSheet(null) : openNoteSheet(null);
 }
 
+// Hakt eine Aufgabe ab oder öffnet sie wieder. Wiederholte springen auf das nächste Datum.
+function checkTask(t) {
+  const today = todayStr();
+  if (t.repeat) {
+    t.due = nextDue(t, today);
+    t.subs.forEach(s => { s.done = false; });
+    showToast('Nächste Runde: ' + dueText(t.due, today));
+  } else if (t.done) t.done = null;
+  else t.done = today;
+  savePlanner(); renderPlanner();
+}
+
 // ---- Klicks in der Liste ----
 
 plannerEl.addEventListener('click', (e) => {
@@ -225,15 +242,7 @@ plannerEl.addEventListener('click', (e) => {
   const act = b.dataset.act;
   if (act === 't-check') {
     const t = planner.tasks.find(x => x.id === b.dataset.id);
-    if (!t) return;
-    const today = todayStr();
-    if (t.repeat) {
-      t.due = nextDue(t, today);
-      t.subs.forEach(s => { s.done = false; });
-      showToast('Nächste Runde: ' + dueText(t.due, today));
-    } else if (t.done) t.done = null;
-    else t.done = today;
-    savePlanner(); renderPlanner();
+    if (t) checkTask(t);
   } else if (act === 't-open') openTaskSheet(b.dataset.id);
   else if (act === 't-clear') {
     if (!twoStep(b, 'Wirklich entfernen?')) return;
@@ -262,7 +271,7 @@ const tkTitle = document.getElementById('tkTitle');
 let tk = null; // Entwurf der Aufgabe im Fenster
 
 function newTaskDraft(title) {
-  return { id: null, title: title || '', note: '', due: null, time: '', prio: 0, label: '', subs: [], repeat: null, done: null, created: todayStr(), newLabel: false };
+  return { id: null, title: title || '', note: '', due: null, time: '', prio: 0, label: '', subs: [], repeat: null, remind: undefined, done: null, created: todayStr(), newLabel: false };
 }
 
 function openTaskSheet(id) {
@@ -270,6 +279,7 @@ function openTaskSheet(id) {
   if (id && !t) return;
   tk = t ? JSON.parse(JSON.stringify(t)) : newTaskDraft(habitInput.value.trim());
   tk.isNew = !t;
+  if (!tk.time && tk.remind === null) tk.remind = undefined; // bekommt die Aufgabe eine Uhrzeit, ist die Erinnerung an
   document.getElementById('tkHead').textContent = t ? 'Aufgabe bearbeiten' : 'Neue Aufgabe';
   tkTitle.value = tk.title;
   document.getElementById('tkNote').value = tk.note;
@@ -295,6 +305,9 @@ function drawTaskSheet() {
   const timeIn = document.getElementById('tkTime');
   timeIn.value = tk.time || '';
   timeIn.disabled = !tk.due;
+  document.getElementById('tkRemindField').hidden = !canRemind() || !tk.due;
+  document.getElementById('tkRemind').innerHTML = (tk.time ? [[null, 'Aus'], [0, 'Pünktlich'], [10, '10 Min.'], [60, '1 Std.']] : [[null, 'Aus'], [0, 'Morgens um 9']])
+    .map(([v, l]) => '<button type="button" class="chip" data-tk="remind" data-v="' + (v === null ? '' : v) + '" aria-pressed="' + (taskRemind(tk) === v) + '">' + l + '</button>').join('');
   document.getElementById('tkPrio').setAttribute('aria-pressed', String(!!tk.prio));
   document.getElementById('tkRepeat').querySelectorAll('button').forEach(b => {
     const type = tk.repeat ? tk.repeat.type : '';
@@ -309,6 +322,13 @@ function drawTaskSheet() {
     '<div class="sub-row"><button type="button" class="check-btn small' + (s.done ? ' done' : '') + '" data-tk="sub-check" data-i="' + i + '" aria-label="Unteraufgabe abhaken">' + CHECK_SVG + '</button>'
     + '<input type="text" class="text-input" data-tk="sub-text" data-i="' + i + '" maxlength="100" value="' + escapeHtml(s.t) + '" aria-label="Unteraufgabe" />'
     + '<button type="button" class="icon-btn small" data-tk="sub-del" data-i="' + i + '" aria-label="Unteraufgabe entfernen">×</button></div>').join('');
+}
+
+// Gewählte Erinnerung im Fenster. Solange nichts gewählt ist, erinnert eine Aufgabe mit neuer Uhrzeit pünktlich.
+function taskRemind(d) {
+  if (!d.due) return null;
+  if (d.remind === undefined) return d.time ? 0 : null;
+  return d.remind === null ? null : d.time ? d.remind : 0;
 }
 
 // Label-Auswahl für Aufgaben und Notizen: gleiche Bauweise, deshalb eine Funktion
@@ -339,6 +359,7 @@ taskSheet.addEventListener('click', (e) => {
     const i = Number(b.dataset.i), r = tk.repeat;
     r.days = r.days.includes(i) ? r.days.filter(x => x !== i) : r.days.concat(i).sort();
   }
+  else if (a === 'remind') { tk.remind = b.dataset.v === '' ? null : Number(b.dataset.v); if (tk.remind !== null) askReminderPermission(); }
   else if (a === 'label') pickLabel(tk, b.dataset.l);
   else if (a === 'label-new') tk.newLabel = true;
   else if (a === 'label-add') addNewLabel(tk, 'tk');
@@ -348,7 +369,7 @@ taskSheet.addEventListener('click', (e) => {
   drawTaskSheet();
 });
 document.getElementById('tkDate').addEventListener('change', (e) => { tk.due = e.target.value || null; if (!tk.due) tk.time = ''; drawTaskSheet(); });
-document.getElementById('tkTime').addEventListener('change', (e) => { tk.time = e.target.value || ''; });
+document.getElementById('tkTime').addEventListener('change', (e) => { tk.time = e.target.value || ''; drawTaskSheet(); });
 document.getElementById('tkPrio').addEventListener('click', () => { tk.prio = tk.prio ? 0 : 1; drawTaskSheet(); });
 document.getElementById('tkRepeat').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-rep]');
@@ -386,6 +407,8 @@ document.getElementById('tkForm').addEventListener('submit', (e) => {
     due: tk.due || (tk.repeat ? todayStr() : null), time: tk.due || tk.repeat ? (tk.time || '') : '', prio: tk.prio, label: tk.label, subs: tk.subs.filter(s => s.t.trim()).map(s => ({ id: s.id, t: s.t.trim(), done: s.done })),
     repeat: tk.repeat, done: tk.repeat ? null : tk.done, created: tk.created
   };
+  d.remind = taskRemind({ due: d.due, time: d.time, remind: tk.remind });
+  if (!canRemind() && tk.isNew) d.remind = null; // im Browser gibt es keine Erinnerungen, also auch keine unsichtbar anlegen
   const i = planner.tasks.findIndex(x => x.id === d.id);
   if (i >= 0) planner.tasks[i] = d; else planner.tasks.push(d);
   if (d.label && !planner.labels.includes(d.label)) planner.labels.push(d.label);
@@ -411,8 +434,10 @@ try { document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (
 function openNoteSheet(id) {
   const n = id ? planner.notes.find(x => x.id === id) : null;
   if (id && !n) return;
-  nt = n ? JSON.parse(JSON.stringify(n)) : { id: null, title: habitInput.value.trim().slice(0, 80), text: '', html: '', items: null, label: '', pinned: false, newLabel: false, secret: plannerState.tab === 'secret' };
+  nt = n ? JSON.parse(JSON.stringify(n)) : { id: null, title: habitInput.value.trim().slice(0, 80), text: '', html: '', items: null, label: '', pinned: false, remindAt: '', newLabel: false, secret: plannerState.tab === 'secret' };
   nt.isNew = !n;
+  if (canRemind() && !noteRemindActive(nt)) nt.remindAt = '';
+  document.getElementById('ntBell').hidden = !canRemind() || !!nt.secret;
   document.getElementById('ntLabelField').hidden = !!nt.secret;
   document.getElementById('ntHead').textContent = n ? 'Notiz bearbeiten' : 'Neue Notiz';
   document.getElementById('ntTitle').value = nt.title;
@@ -439,7 +464,28 @@ function drawNoteSheet() {
     document.getElementById('ntClearDone').hidden = !nt.items.some(s => s.done);
   }
   drawLabelChips('ntLabels', nt, 'nt');
+  drawNoteRemind();
 }
+function drawNoteRemind() {
+  const on = !!nt.remindAt && canRemind();
+  document.getElementById('ntBell').setAttribute('aria-pressed', String(on));
+  document.getElementById('ntRemind').hidden = !on;
+  if (!on) return;
+  document.getElementById('ntRemindDate').value = nt.remindAt.slice(0, 10);
+  document.getElementById('ntRemindTime').value = nt.remindAt.slice(11);
+  document.getElementById('ntRemindMsg').textContent = parseDT(nt.remindAt).getTime() > Date.now() ? '' : 'Dieser Zeitpunkt ist schon vorbei.';
+}
+// Glocke: schaltet die Erinnerung ein (Vorschlag: morgen früh) oder aus
+document.getElementById('ntBell').addEventListener('click', () => {
+  nt.remindAt = nt.remindAt ? '' : fmt(addDays(new Date(), 1)) + 'T' + REMIND_MORNING;
+  drawNoteRemind();
+  if (nt.remindAt) askReminderPermission();
+});
+['ntRemindDate', 'ntRemindTime'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+  const at = document.getElementById('ntRemindDate').value + 'T' + document.getElementById('ntRemindTime').value;
+  if (REMIND_RE.test(at)) nt.remindAt = at;
+  drawNoteRemind();
+}));
 
 noteSheet.addEventListener('click', (e) => {
   const b = e.target.closest('[data-nt]');
@@ -545,7 +591,7 @@ function commitNote() {
   const items = nt.items ? nt.items.filter(s => s.t.trim()).map(s => ({ id: s.id, t: s.t.trim(), done: s.done })) : null;
   if (!title && !text.trim() && !(items && items.length)) return false;
   const now = Date.now();
-  const n = { id: nt.id || newId(), title, text, html, items, label: nt.secret ? '' : nt.label, pinned: nt.pinned, secret: !!nt.secret, created: nt.created || now, updated: now };
+  const n = { id: nt.id || newId(), title, text, html, items, label: nt.secret ? '' : nt.label, pinned: nt.pinned, secret: !!nt.secret, remindAt: nt.secret ? '' : (nt.remindAt || ''), created: nt.created || now, updated: now };
   const i = planner.notes.findIndex(x => x.id === n.id);
   if (i >= 0) { n.created = planner.notes[i].created; planner.notes[i] = n; } else planner.notes.unshift(n);
   if (n.label && !planner.labels.includes(n.label)) planner.labels.push(n.label);

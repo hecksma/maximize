@@ -9,3 +9,4 @@ maximize-sicherung-*.json
 # Wird beim Bauen erzeugt
 node_modules/
 app/www/
+signatur.properties

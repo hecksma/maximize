@@ -10,7 +10,7 @@
 
 // Einstellungen liegen getrennt von den Gewohnheiten im Speicher.
 const SETTINGS_KEY = 'maximize-settings';
-let settings = { showWeek: true, sound: true, vibrate: true, lastBackup: null };
+let settings = { showWeek: true, sound: true, vibrate: true, lastBackup: null, lastAuto: null };
 
 function loadSettings() {
   const parsed = readJson(SETTINGS_KEY);
@@ -19,6 +19,7 @@ function loadSettings() {
   if (typeof parsed.sound === 'boolean') settings.sound = parsed.sound;
   if (typeof parsed.vibrate === 'boolean') settings.vibrate = parsed.vibrate;
   if (typeof parsed.lastBackup === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastBackup)) settings.lastBackup = parsed.lastBackup;
+  if (typeof parsed.lastAuto === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastAuto)) settings.lastAuto = parsed.lastAuto;
 }
 
 function saveSettings() {
@@ -93,6 +94,7 @@ settingsEl.addEventListener('click', (e) => { if (e.target === settingsEl) setti
     settings[key] = !settings[key];
     sw.setAttribute('aria-checked', String(settings[key]));
     saveSettings();
+    syncRest();
     // Ein Klick ist eine Nutzeraktion: So darf die Seite danach Ton abspielen und vibrieren
     if (settings[key] && key === 'sound') beep();
     if (settings[key] && key === 'vibrate' && navigator.vibrate) navigator.vibrate(120);

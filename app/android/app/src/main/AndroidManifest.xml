@@ -24,6 +24,15 @@
 
         </activity>
 
+        <service
+            android:name=".PauseService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Zeigt die laufende Satzpause im Training und spielt am Ende einen Ton" />
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -42,6 +51,10 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- Damit „Um 7:00 aufgestanden?" pünktlich kommt, auch wenn das Handy schläft -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Pausen-Timer im Gym bei gesperrtem Handy -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Nur für Android 10 und älter: Sicherung in den Ordner "Dokumente" schreiben -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />

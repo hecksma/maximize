@@ -1,0 +1,131 @@
+{
+ "version": "2.14.3",
+ "android": 1,
+ "files": [
+  {
+   "to": "index.html",
+   "from": "app/update/index.html",
+   "sha256": "b0e83c5e04be6e77a4e4c8bf5fcbe08f6d1880fac9233faf890150dc46e8ef46"
+  },
+  {
+   "to": "native.js",
+   "from": "app/web/native.js",
+   "sha256": "ae185090fc274676b88f5132c6d965ad7f26f99a9ce53b1e579bae2a78e510b8"
+  },
+  {
+   "to": "app.css",
+   "from": "app/web/app.css",
+   "sha256": "aec53f4f334b09494313f48591ed2f002931a4e97375c232ded6ff460ffbd360"
+  },
+  {
+   "to": "css/style.css",
+   "from": "css/style.css",
+   "sha256": "bea3a0d14ec5d30bc66682e302f7b1d03b661b654e65d1eb3f33c6cb67993244"
+  },
+  {
+   "to": "js/backup.js",
+   "from": "js/backup.js",
+   "sha256": "aadc2277392432d8f02008c81abf887fce353d567b606131ef6de9d0e8796203"
+  },
+  {
+   "to": "js/core.js",
+   "from": "js/core.js",
+   "sha256": "75ab226937dba7647e23b321d5019501e6d30aa609e8408e3f939d4c75887f22"
+  },
+  {
+   "to": "js/gym-data.js",
+   "from": "js/gym-data.js",
+   "sha256": "aef6b98cd3ab9cfb063bce74150f5e6fd7b2483fe02a282e6fab5f8cd25a7905"
+  },
+  {
+   "to": "js/gym-records.js",
+   "from": "js/gym-records.js",
+   "sha256": "9be3569a4799e7468d6e2ea4578d7fa108a6caa6de39ba706e5a0fa5f1886275"
+  },
+  {
+   "to": "js/gym-view.js",
+   "from": "js/gym-view.js",
+   "sha256": "17d7bd575ca8e266ce9fb75743b14efb2768afc390c3c86a450baa47d11e954e"
+  },
+  {
+   "to": "js/gym-workout.js",
+   "from": "js/gym-workout.js",
+   "sha256": "850243d1b26bde881913dde892942034bac10362683ad0cfd7b9c13e966eae4d"
+  },
+  {
+   "to": "js/habits.js",
+   "from": "js/habits.js",
+   "sha256": "c503a635048ee0bd9b5be122a08b4e2301c5cba7ed8275a586248fbc31f33780"
+  },
+  {
+   "to": "js/main.js",
+   "from": "js/main.js",
+   "sha256": "3d9709316132424063cb9cb2cda1a04e95b86797b1423af3ea7988f440e35e5f"
+  },
+  {
+   "to": "js/nav.js",
+   "from": "js/nav.js",
+   "sha256": "d6893f848552032b3b0150317ee450988c69dc001ababbf90a76625a5c5acdda"
+  },
+  {
+   "to": "js/planner-data.js",
+   "from": "js/planner-data.js",
+   "sha256": "34ed1a476fcb74bde87b9c4b3ec76b217dbef769c3d9d254e0065ee1f98d19fd"
+  },
+  {
+   "to": "js/planner-view.js",
+   "from": "js/planner-view.js",
+   "sha256": "f17ac2d13015e45b737619a60e3cb364255c55f7187a16e90d840e67f0c15b6f"
+  },
+  {
+   "to": "js/planner-voice.js",
+   "from": "js/planner-voice.js",
+   "sha256": "467d326cf11153e55d7f2ace6dd264ed1d3b204d039bd9df5b51a4588dd28f45"
+  },
+  {
+   "to": "js/reminders.js",
+   "from": "js/reminders.js",
+   "sha256": "0688690bb7d195f447a7c7e9a6aeb2e8a4f2f34a9da493c9431beddd3f490599"
+  },
+  {
+   "to": "js/secret.js",
+   "from": "js/secret.js",
+   "sha256": "7bdf10a58a18eb019fa1dbbcf2b3da468491f9557c286dab28c39dcaf69937cd"
+  },
+  {
+   "to": "js/settings.js",
+   "from": "js/settings.js",
+   "sha256": "338318cdeef6832c2ad796c6e2de8f5904187f0302805a502f0e6968567b2537"
+  },
+  {
+   "to": "js/shop-data.js",
+   "from": "js/shop-data.js",
+   "sha256": "09fae80e9cd8b018d572c7175fc5d5b960a89e85c766bf97cf9c882df88d5b7d"
+  },
+  {
+   "to": "js/shop-view.js",
+   "from": "js/shop-view.js",
+   "sha256": "baaed6f16c77f5b6f1fa215aaf2923816c02b1148a1d3238fe1cbf27e7ebccb7"
+  },
+  {
+   "to": "js/sleep-data.js",
+   "from": "js/sleep-data.js",
+   "sha256": "e98a66fc99558d82c251092ae9309a27d332c8f95fe94e46d46457b5720bb4e9"
+  },
+  {
+   "to": "js/sleep-view.js",
+   "from": "js/sleep-view.js",
+   "sha256": "c82eabc6c7d7d72508d9a44d4d4087d1905957dd53056c17e786db0faf167fcc"
+  },
+  {
+   "to": "js/stats.js",
+   "from": "js/stats.js",
+   "sha256": "efed6bb591850fced60371f6c7ba49136a84e3524135ce6492db8cf395b917d8"
+  },
+  {
+   "to": "js/timepick.js",
+   "from": "js/timepick.js",
+   "sha256": "da046771e5d96d77dc3dcac94c5de5df0224460d06d08620ec001f0f5f826b10"
+  }
+ ]
+}

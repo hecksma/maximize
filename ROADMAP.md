@@ -1,6 +1,6 @@
 # Maximize: Weg zur Android-App
 
-Stand: 29.12.2026, Version 2.14.2.
+Stand: 29.12.2026, Version 2.14.3.
 
 ## Ziel
 
@@ -36,17 +36,18 @@ Bis zum Datenumzug (Etappe 3) bleibt die Web-App die Hauptversion. Die Android-A
 
 **Fertig, wenn** der Wecker mehrere Nächte zuverlässig war. In dieser Zeit zur Sicherheit einen zweiten Wecker von Hand stellen.
 
-### 3. Daten sicher umziehen
-- [ ] Speicher absichern. Android darf den Browser-Speicher einer solchen App [bei Platzmangel leeren](https://capacitorjs.com/docs/guides/storage). Vorschlag: `localStorage` bleibt die Arbeitskopie, jede Änderung landet zusätzlich in einer Datei oder SQLite-Datenbank der App. Fehlt die Arbeitskopie beim Start, wird sie von dort geladen.
-- [ ] Export und Import auf dem Handy testen. Die App speichert Sicherungen im Ordner `Dokumente/Maximize`, weil ein Download-Link in der Hülle nicht funktioniert.
-- [ ] Umzug: in der Web-App „Daten sichern", in der neuen App „Daten wiederherstellen". Der Speicher der Web-App ist für die neue App nicht sichtbar. Einstellungen (Ton, Vibration, Wochenansicht) sind nicht in der Sicherung und müssen neu gesetzt oder ergänzt werden.
-- [ ] Automatische Sicherung. Die Google-Sicherung von Android ist ausgeschaltet, damit nichts ungefragt in die Cloud geht. Max entscheidet, ob das so bleibt.
+### 3. Updates und Datenumzug
+- [x] Web-Teil aktualisiert sich selbst, feste Signatur.
+- [x] Zweite Datenkopie in einer Datei der App. Android darf den Browser-Speicher [bei Platzmangel leeren](https://capacitorjs.com/docs/guides/storage), diese Datei nicht.
+- [x] Tägliche Sicherung in `Dokumente/Maximize`. Die Google-Sicherung von Android bleibt aus, damit nichts ungefragt in die Cloud geht. Max entscheidet, ob das so bleibt.
+- [ ] Erstes Selbst-Update auf dem Handy prüfen.
+- [ ] Umzug: in der Web-App „Daten sichern", in der neuen App „Daten wiederherstellen".
 
 **Fertig, wenn** die Zahlen (Gewohnheiten, Trainings, Nächte, Aufgaben, Notizen) in beiden Apps gleich sind. Erst danach die Web-App nicht mehr benutzen, sonst laufen die Daten auseinander.
 
 ### 4. Was nur eine echte App kann
-- [ ] **Pausen-Timer im Gym:** Ton und Vibration auch bei gesperrtem Handy. Vorher testen, ob eine geplante Benachrichtigung reicht: Im Tiefschlaf des Handys erlaubt Android sie nur [einmal in 9 Minuten](https://capacitorjs.com/docs/apis/local-notifications), Pausen sind kürzer. Außerdem soll der Ton nur über die Kopfhörer kommen. Falls das nicht klappt, braucht es einen Hintergrunddienst.
-- [ ] **Erinnerungen** für Aufgaben und Notizen.
+- [x] **Erinnerungen** für Aufgaben und Notizen. Auf dem Handy noch zu prüfen.
+- [x] **Pausenton im Gym** bei gesperrtem Handy, über einen Dienst, der nur während der Pause läuft. Auf dem Handy mit Musik und Kopfhörern noch zu prüfen.
 - [ ] **Spracheingabe** auf ein Android-Plugin umstellen, zum Beispiel [speech-recognition](https://github.com/capacitor-community/speech-recognition). Die Browser-Erkennung aus 2.13.0 steht in der Hülle voraussichtlich nicht zur Verfügung.
 - [ ] **Widgets** für den Startbildschirm. Welche zuerst, ist offen.
 
@@ -75,7 +76,7 @@ Siehe Ideenliste.
 
 ## Offene Entscheidungen
 
-1. **Installation:** Empfehlung ist per USB aus Android Studio. Google führt eine [Prüfpflicht für Entwickler](https://developer.android.com/developer-verification/guides/faq) ein, die ab 2027 weltweit kommen soll. Die Installation per USB (ADB) bleibt davon ausgenommen. Der Play Store ist für eine rein private App nicht nötig.
+1. **Installation:** per Datei (APK). Google führt eine [Prüfpflicht für Entwickler](https://developer.android.com/developer-verification/guides/faq) ein, die ab 2027 weltweit kommen soll. Die Installation per USB (ADB) bleibt davon ausgenommen. Der Play Store ist für eine rein private App nicht nötig.
 2. **Web-App danach:** abschalten oder als Zweitversion behalten? Empfehlung: nach dem Umzug nicht mehr weiterentwickeln.
 
 ## Aufräumen nebenbei

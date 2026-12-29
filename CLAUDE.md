@@ -22,7 +22,7 @@ Aufbau, Datenspeicher und Änderungsverlauf stehen in `README.md`.
 
 ## Code
 
-- **Android-App:** Sie nutzt dieselben Web-Dateien. Android-Funktionen nur über `window.MaximizeApp` aufrufen (`app/web/native.js`) und immer prüfen, ob es vorhanden ist, damit die Web-Version weiterläuft. `app/www` wird erzeugt und nie von Hand geändert.
+- **Android-App:** Sie nutzt dieselben Web-Dateien. Android-Funktionen nur über `window.MaximizeApp` aufrufen (`app/web/native.js`) und immer prüfen, ob es vorhanden ist, damit die Web-Version weiterläuft. `app/www` und `app/update` werden erzeugt und nie von Hand geändert. Neue Installationsdateien sind lästig für Max, deshalb Änderungen unter `app/android` sammeln.
 - Reines HTML, CSS und JavaScript, ohne Framework, Bibliotheken und Build-Schritt. Die Skripte laden in der Reihenfolge aus `index.html` und teilen sich Funktionen und Variablen. Vor neuen globalen Namen prüfen, ob es sie schon gibt.
 - Kommentare auf Deutsch. Sie erklären, warum etwas so gelöst ist.
 - Neue Datei: in `index.html` **und** in `APP_FILES` in `sw.js` eintragen.
@@ -48,7 +48,8 @@ Aufbau, Datenspeicher und Änderungsverlauf stehen in `README.md`.
 1. Version an drei Stellen erhöhen: `APP_VERSION` in `js/core.js`, alle `?v=` in `index.html` und die Zahl in `CACHE` in `sw.js` (eigener Zähler, zum Beispiel `maximize-v49`). Fehlt eine davon, mischt das Handy alte und neue Dateien.
 2. Änderung unten in `README.md` eintragen.
 3. Nach Max' Okay auf `main` pushen.
-4. Max schließt die App ganz, öffnet sie neu und prüft die Version unten in den Einstellungen.
+4. Gilt auch für die Android-App: vor dem Push in `app` einmal `npm run sync` ausführen und `app/update` mit einchecken. Sonst bekommt sie das Update nicht.
+5. Max schließt die App ganz, öffnet sie neu und prüft die Version unten in den Einstellungen.
 
 Versionsnummer: Die erste Zahl steigt nur bei einem gemeinsam beschlossenen Meilenstein, die zweite pro Arbeitstag, die dritte pro Veröffentlichung am selben Tag.
 

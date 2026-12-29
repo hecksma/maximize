@@ -78,8 +78,18 @@ window.addEventListener('storage', (e) => {
 // damit dich ein Update nicht mitten im Training stört.
 let swReg = null;
 if (window.MaximizeApp) {
-  // In der Android-App kommen Updates mit einer neuen App-Version, nicht über den Service Worker
-  document.getElementById('checkUpdate').hidden = true;
+  // In der Android-App gibt es keinen Service Worker. native.js lädt neue Fassungen im Hintergrund.
+  let lastLook = 0;
+  const look = () => {
+    autoBackup();
+    if (Date.now() - lastLook < 30 * 60000) return;
+    lastLook = Date.now();
+    window.MaximizeApp.checkUpdate().then(r => { if (r.result === 'ready') document.getElementById('updateBar').hidden = false; });
+  };
+  setTimeout(look, 3000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { look(); syncReminders(); } });
+  document.getElementById('autoBackupInfo').hidden = false;
+  syncReminders();
 } else if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -93,12 +103,19 @@ if (window.MaximizeApp) {
     if (!document.hidden && swReg) swReg.update().catch(() => {});
   });
 }
-document.getElementById('updateNow').addEventListener('click', () => location.reload());
+document.getElementById('updateNow').addEventListener('click', () => { if (window.MaximizeApp) window.MaximizeApp.applyUpdate(); else location.reload(); });
 
 // Einstellungen: von Hand nach einem Update suchen
 document.getElementById('checkUpdate').addEventListener('click', async () => {
   const info = document.getElementById('updateInfo');
   info.textContent = 'Suche …';
+  if (window.MaximizeApp) {
+    const r = await window.MaximizeApp.checkUpdate();
+    if (r.result === 'ready') { info.textContent = 'Neue Version gefunden.'; window.MaximizeApp.applyUpdate(); }
+    else info.textContent = r.result === 'app' ? 'Version ' + r.version + ' braucht einmal eine neue Installationsdatei.'
+      : r.result === 'none' ? 'Du hast die neueste Version (' + APP_VERSION + ').' : 'Keine Verbindung. Versuche es später noch einmal.';
+    return;
+  }
   try {
     if (!swReg) swReg = await navigator.serviceWorker.getRegistration();
     if (swReg) await swReg.update();
@@ -109,3 +126,6 @@ document.getElementById('checkUpdate').addEventListener('click', async () => {
     info.textContent = 'Keine Verbindung. Versuche es später noch einmal.';
   }
 });
+
+// Letzte Zeile des letzten Skripts: Daran erkennt die Android-App, dass eine neue Fassung vollständig geladen ist
+var appStarted = true;

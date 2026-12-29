@@ -8,7 +8,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/** Kleine Android-Funktionen, die eine Web-App nicht hat: Wecker stellen und Bildschirm anlassen. */
+/** Kleine Android-Funktionen, die eine Web-App nicht hat: Wecker stellen, Bildschirm anlassen, Satzpause. */
 @CapacitorPlugin(name = "Geraet")
 public class GeraetPlugin extends Plugin {
 
@@ -44,6 +44,23 @@ public class GeraetPlugin extends Plugin {
             if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             call.resolve();
+        });
+    }
+
+    /** Satzpause bis zu diesem Zeitpunkt (Millisekunden, 0 = keine). Der Ton kommt auch bei gesperrtem Handy. */
+    @PluginMethod
+    public void rest(PluginCall call) {
+        Long until = call.getLong("until", 0L);
+        boolean sound = Boolean.TRUE.equals(call.getBoolean("sound", true));
+        boolean vibrate = Boolean.TRUE.equals(call.getBoolean("vibrate", true));
+        long latest = System.currentTimeMillis() + 60 * 60 * 1000L;
+        getActivity().runOnUiThread(() -> {
+            try {
+                PauseService.setzen(getContext(), until == null || until > latest ? 0 : until, sound, vibrate);
+                call.resolve();
+            } catch (RuntimeException e) {
+                call.reject("Der Pausen-Timer konnte nicht starten", e);
+            }
         });
     }
 

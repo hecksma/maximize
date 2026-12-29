@@ -14,18 +14,36 @@ function setStatus(text, isError) {
   el.className = 'status' + (isError ? ' error' : '');
 }
 
-// Export: Die Liste wird als Text (JSON) in eine Datei geschrieben und
-// über einen unsichtbaren Download-Link an den Browser übergeben.
-async function exportData() {
-  const payload = {
+// Inhalt einer Sicherung
+function backupPayload() {
+  return {
     app: 'maximize',
     version: 2,
     exportedAt: new Date().toISOString(),
     habits: habits,
     gym: gym,
     sleep: sleep,
-    planner: planner
+    planner: planner,
+    settings: { showWeek: settings.showWeek, sound: settings.sound, vibrate: settings.vibrate }
   };
+}
+const hasAnyData = () => habits.length + gym.workouts.length + gym.routines.length + sleep.nights.length + planner.tasks.length + planner.notes.length > 0;
+
+// Android-App: einmal am Tag von selbst sichern. Ohne Daten nicht, sonst würden leere Sicherungen gute verdrängen.
+async function autoBackup() {
+  if (!window.MaximizeApp || !hasAnyData() || settings.lastAuto === todayStr()) return;
+  const day = todayStr();
+  settings.lastAuto = day; // schon vorher merken, damit es nicht doppelt läuft
+  if (await window.MaximizeApp.autoBackup(day, JSON.stringify(backupPayload()))) settings.lastBackup = day;
+  else settings.lastAuto = null;
+  saveSettings();
+  updateBackupInfo();
+}
+
+// Export: Die Liste wird als Text (JSON) in eine Datei geschrieben und
+// über einen unsichtbaren Download-Link an den Browser übergeben.
+async function exportData() {
+  const payload = backupPayload();
   let where = '';
   if (window.MaximizeApp) {
     // Mit Uhrzeit im Namen, damit nie eine ältere Sicherung überschrieben wird
@@ -90,6 +108,7 @@ async function importData(file) {
     if (!data || !['maximize', 'wegmarken'].includes(data.app) || (!Array.isArray(data.habits) && !data.gym && !data.sleep && !data.planner)) {
       throw new Error('format');
     }
+    const wasEmpty = !hasAnyData();
     const incomingHabits = Array.isArray(data.habits) ? data.habits : [];
     const valid = incomingHabits.filter(isValidHabit);
     let added = 0;
@@ -146,6 +165,11 @@ async function importData(file) {
       const res = mergePlanner(sanitizePlanner(data.planner));
       if (savePlanner()) { plannerText = ' Planner: ' + res.tasks + ' Aufgaben und ' + res.notes + ' Notizen neu' + (res.shop ? ', ' + res.shop + ' eigene Artikel' : '') + '.'; renderPlanner(); }
       else { planner = JSON.parse(before); plannerText = ' Planner-Daten konnten nicht gespeichert werden (Speicher voll).'; }
+    }
+    // Einstellungen nur beim Umzug auf ein leeres Gerät übernehmen, sonst gelten die hiesigen
+    if (wasEmpty && data.settings && typeof data.settings === 'object') {
+      ['showWeek', 'sound', 'vibrate'].forEach(k => { if (typeof data.settings[k] === 'boolean') settings[k] = data.settings[k]; });
+      saveSettings(); renderSettings(); render();
     }
     setStatus('Wiederhergestellt: ' + added + ' Habits neu, ' + (valid.length - added) + ' zusammengeführt'
       + (skipped ? ', ' + skipped + ' übersprungen' : '') + '.' + gymText + sleepText + plannerText, false);

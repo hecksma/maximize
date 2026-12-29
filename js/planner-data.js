@@ -7,8 +7,9 @@
 const PLANNER_KEY = 'maximize-planner';
 
 // planner.tasks: { id, title, note, due ('2026-10-27' oder null), time ('18:30' oder ''), prio (0/1), label, subs[{id,t,done}],
+//                  remind (null oder Minuten vorher, siehe reminders.js),
 //                  repeat (null oder {type:'daily'|'days'|'monthly', days[]}), done (Datum oder null), created }
-// planner.notes: { id, title, text, label, pinned, items (null oder [{id,t,done}] bei Checklisten), created, updated }
+// planner.notes: { id, title, text, label, pinned, remindAt, items (null oder [{id,t,done}] bei Checklisten), created, updated }
 // planner.labels: Liste der Labels, die für Aufgaben und Notizen zur Wahl stehen
 let planner = { tasks: [], notes: [], labels: [], shop: { list: [], recent: [], custom: [], counts: {}, log: [] } };
 
@@ -123,6 +124,7 @@ function sanitizePlanner(raw) {
       subs: sanitizeSubs(t.subs, 30),
       repeat,
       done: !repeat && typeof t.done === 'string' && P_DATE.test(t.done) ? t.done : null,
+      remind: typeof t.due === 'string' && P_DATE.test(t.due) && REMIND_CHOICES.includes(t.remind) ? t.remind : null,
       created: typeof t.created === 'string' && P_DATE.test(t.created) ? t.created : todayStr()
     });
   });
@@ -141,6 +143,7 @@ function sanitizePlanner(raw) {
       label: addLabel(cleanStr(n.label, 20)),
       pinned: !!n.pinned,
       secret: !!n.secret,
+      remindAt: !n.secret && typeof n.remindAt === 'string' && REMIND_RE.test(n.remindAt) ? n.remindAt : '',
       created: Number.isFinite(n.created) ? n.created : Date.now(),
       updated: Number.isFinite(n.updated) ? n.updated : Date.now()
     });
@@ -164,6 +167,7 @@ function loadPlanner() {
   }
 }
 function savePlanner() {
+  syncReminders();
   try { localStorage.setItem(PLANNER_KEY, JSON.stringify(planner)); return true; } catch (e) { return false; }
 }
 

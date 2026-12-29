@@ -10,6 +10,12 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 // Die Versionsnummer steht nur an einer Stelle: APP_VERSION in js/core.js
 def appVersion = (file('../../../js/core.js').getText('UTF-8') =~ /APP_VERSION = '(\d+)\.(\d+)\.(\d+)'/)[0]
 
+// Feste Signatur: Nur damit lassen sich neue Fassungen über die alte installieren. Der Schlüssel liegt nie im Repository.
+// MAXIMIZE_SIGNATUR zeigt auf eine Datei mit storeFile, storePassword, keyAlias und keyPassword.
+def signatur = new Properties()
+def signaturDatei = System.getenv('MAXIMIZE_SIGNATUR') ? new File(System.getenv('MAXIMIZE_SIGNATUR')) : null
+if (signaturDatei?.isFile()) signaturDatei.withInputStream { signatur.load(it) }
+
 android {
     namespace = "io.github.hecksma.maximize"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -25,10 +31,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        fest {
+            if (signatur.storeFile) {
+                storeFile new File(signaturDatei.parentFile, signatur.storeFile)
+                storePassword signatur.storePassword
+                keyAlias signatur.keyAlias
+                keyPassword signatur.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            minifyEnabled false // Der Code ist öffentlich und klein, Verkleinern brächte nur Fehlerquellen
+            if (signatur.storeFile) signingConfig signingConfigs.fest
         }
     }
 }
