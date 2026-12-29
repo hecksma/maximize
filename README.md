@@ -245,3 +245,6 @@ oder Trainings-CSV).
 - Leere Seiten haben eine Schaltfläche für den ersten Schritt.
 - Einstellungen: Abschnitt „Daten“ mit „Sichern“ und „Laden“, mit Hinweis, dass die Datei nicht verschlüsselt ist. Ältere Sicherungen laden unverändert.
 - Der Verlauf rund um das Eingabefeld unten (Habits, Planner) ist weg. Das Feld schwebt jetzt wie die Leiste darunter.
+
+### 2.14.11
+- Untere Leiste wie in Finanz und Zyklus: Der Inhalt dahinter scheint sichtbar verschwommen durch, die Beschriftung ist etwas kräftiger.
