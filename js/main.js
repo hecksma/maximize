@@ -77,7 +77,10 @@ window.addEventListener('storage', (e) => {
 // zeigen wir oben "Neue Version verfügbar". Ein Tipp lädt die App neu. Das passiert nie von selbst,
 // damit dich ein Update nicht mitten im Training stört.
 let swReg = null;
-if ('serviceWorker' in navigator) {
+if (window.MaximizeApp) {
+  // In der Android-App kommen Updates mit einer neuen App-Version, nicht über den Service Worker
+  document.getElementById('checkUpdate').hidden = true;
+} else if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController) document.getElementById('updateBar').hidden = false;

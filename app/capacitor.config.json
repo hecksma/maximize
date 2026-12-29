@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.hecksma.maximize",
+  "appName": "Maximize",
+  "webDir": "www",
+  "backgroundColor": "#232617",
+  "plugins": {
+    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
+}

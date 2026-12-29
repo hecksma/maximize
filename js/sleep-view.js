@@ -183,10 +183,37 @@ function sleepingHtml() {
     + '<p class="hint" id="sleepLeft" style="margin:0 0 12px;">' + sleepLeftText() + '</p>'
     + '<label class="ne-label" for="sleepWake2">Weckzeit ändern</label>'
     + '<input type="text" readonly id="sleepWake2" class="time-input tp" data-tp="time" data-title="Wecken um" value="' + a.time + '" aria-label="Weckzeit" />'
-    + '<p class="hint" style="margin:16px 0 0;">Vergiss nicht, den Wecker in der Uhr-App auf <b id="sleepHintTime">' + a.time + '</b> zu stellen.</p>'
+    + '<div id="alarmHint">' + alarmHintHtml() + '</div>'
     + draftBoxHtml()
     + '<div class="end-row"><button type="button" class="btn danger" data-act="s-cancel">Abbrechen</button><span class="spacer"></span>'
     + '<button type="button" class="btn" data-act="s-up">Jetzt aufgestanden</button></div></div>';
+}
+// Hinweis zum Wecker. In der Android-App stellt die App ihn selbst, im Browser geht das nicht.
+function alarmHintHtml() {
+  const a = sleepActive, sent = a.alarms || [], ok = sent[sent.length - 1] === a.time;
+  const old = sent.filter((t, i) => t !== a.time && sent.indexOf(t) === i);
+  let html = '<p class="hint" style="margin:16px 0 0;">' + (ok
+    ? 'Der Wecker für <b>' + a.time + '</b> ist an die Uhr-App übergeben.'
+    : 'Vergiss nicht, den Wecker in der Uhr-App auf <b>' + a.time + '</b> zu stellen.') + '</p>';
+  // Android lässt Apps fremde Wecker nicht zuverlässig löschen, das bleibt Handarbeit
+  if (old.length) html += '<p class="hint" style="margin:6px 0 0;">Schalte dort den alten Wecker für <b>' + old.join(', ') + '</b> aus.</p>';
+  if (window.MaximizeApp) html += '<button type="button" class="tool-btn" data-act="s-alarms" style="margin-top:10px;">Wecker in der Uhr-App ansehen</button>';
+  return html;
+}
+// Übergibt die aktuelle Weckzeit an die Uhr-App (nur Android-App)
+async function sendAlarm() {
+  const night = sleepActive;
+  if (!window.MaximizeApp || !night) return;
+  const time = night.time, ok = await window.MaximizeApp.setAlarm(time);
+  if (sleepActive !== night) return; // Nacht wurde inzwischen beendet
+  if (ok) { night.alarms = (night.alarms || []).filter(t => t !== time).concat(time); saveSleepActive(); }
+  const el = document.getElementById('alarmHint');
+  if (el) el.innerHTML = alarmHintHtml();
+}
+// Endet die Nacht vor der Weckzeit, klingelt der Wecker trotzdem noch
+function alarmStillOn(night) {
+  return night && night.alarms && night.alarms.length && Date.now() < night.wake
+    ? 'Der Wecker in der Uhr-App ist noch an. Schalte ihn dort aus.' : '';
 }
 function sleepLeftText() {
   const a = sleepActive, now = Date.now();
@@ -295,9 +322,11 @@ sleepEl.addEventListener('click', (e) => {
     saveSleep(); saveSleepActive();
     sleepState.draftWake = null; sleepState.asked = false; sleepState.askEdit = false;
     renderSleep(); window.scrollTo(0, 0);
+    sendAlarm();
   }
-  else if (act === 's-cancel') { if (twoStep(b, 'Wirklich abbrechen?')) { sleepActive = null; saveSleepActive(); renderSleep(); } }
-  else if (act === 's-up') { const n = finishNight(Date.now(), 'edit'); if (n) { showToast('<b>Nacht gespeichert</b><br />' + fmtDur(nightMinutes(n)) + ' Schlaf', 4000); renderSleep(); } }
+  else if (act === 's-alarms') window.MaximizeApp.showAlarms().then(ok => { if (!ok) showToast('Die Uhr-App ließ sich nicht öffnen.', 4000); });
+  else if (act === 's-cancel') { if (twoStep(b, 'Wirklich abbrechen?')) { const on = alarmStillOn(sleepActive); sleepActive = null; saveSleepActive(); renderSleep(); if (on) showToast(on, 8000); } }
+  else if (act === 's-up') { const on = alarmStillOn(sleepActive), n = finishNight(Date.now(), 'edit'); if (n) { showToast('<b>Nacht gespeichert</b><br />' + fmtDur(nightMinutes(n)) + ' Schlaf' + (on ? '<br />' + on : ''), on ? 8000 : 4000); renderSleep(); } }
   else if (act === 's-wake-yes') saveWake(null);
   else if (act === 's-wake-no') { sleepState.askEdit = true; renderSleep(); }
   else if (act === 's-wake-back') { sleepState.askEdit = false; renderSleep(); }
@@ -362,7 +391,8 @@ sleepEl.addEventListener('change', (e) => {
     sleepActive.wake = w.getTime(); sleepActive.time = e.target.value;
     saveSleepActive();
     document.getElementById('sleepBig').textContent = sleepActive.time;
-    document.getElementById('sleepHintTime').textContent = sleepActive.time;
+    document.getElementById('alarmHint').innerHTML = alarmHintHtml();
+    if ((sleepActive.alarms || []).slice(-1)[0] !== sleepActive.time) sendAlarm();
     document.getElementById('sleepLeft').textContent = sleepLeftText();
   }
 });

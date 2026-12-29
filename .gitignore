@@ -1,0 +1,11 @@
+# Persönliche Daten: nie ins öffentliche Repository
+maximize-sicherung-*.json
+*.csv
+
+# Signaturschlüssel der Android-App
+*.jks
+*.keystore
+
+# Wird beim Bauen erzeugt
+node_modules/
+app/www/

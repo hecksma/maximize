@@ -108,13 +108,12 @@ const MAX_DEPTH = 4;
 // Browser überspringen Verlaufseinträge, die ohne Berührung entstanden sind. Deshalb legen wir
 // die Puffer nur direkt bei einem Tipp an: bei jedem Tipp einer, bis es vier sind.
 window.addEventListener('click', () => {
-  if (depth >= MAX_DEPTH) return;
+  if (window.MaximizeApp || depth >= MAX_DEPTH) return; // die Android-App meldet die Geste selbst
   try { history.pushState({ buffer: depth + 1 }, ''); depth++; } catch (e) { /* nicht kritisch */ }
 }, true);
 
-window.addEventListener('popstate', () => {
-  if (depth === 0) return;
-  depth--;
+// Schließt die oberste Ebene. Gibt false zurück, wenn keine mehr offen ist.
+function goBackOneLevel() {
   // 1) offenes Fenster schließen (das zuletzt geöffnete zuerst)
   while (openDialogs.length && !openDialogs[openDialogs.length - 1].open) openDialogs.pop();
   if (openDialogs.length) {
@@ -150,8 +149,15 @@ window.addEventListener('popstate', () => {
   else if (currentView === 'habits' && habitsTab === 'stats') {
     setHabitsTab('today');
   }
+  else return false;
+  return true;
+}
+
+window.addEventListener('popstate', () => {
+  if (depth === 0) return;
+  depth--;
   // 5) Habits-Hauptbildschirm: die App darf verlassen werden. Übrige Puffer überspringen.
-  else {
+  if (!goBackOneLevel()) {
     const n = depth + 1;
     depth = 0;
     history.go(-n);

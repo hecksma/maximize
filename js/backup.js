@@ -16,7 +16,7 @@ function setStatus(text, isError) {
 
 // Export: Die Liste wird als Text (JSON) in eine Datei geschrieben und
 // über einen unsichtbaren Download-Link an den Browser übergeben.
-function exportData() {
+async function exportData() {
   const payload = {
     app: 'maximize',
     version: 2,
@@ -26,19 +26,28 @@ function exportData() {
     sleep: sleep,
     planner: planner
   };
-  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'maximize-sicherung-' + todayStr() + '.json';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  let where = '';
+  if (window.MaximizeApp) {
+    // Mit Uhrzeit im Namen, damit nie eine ältere Sicherung überschrieben wird
+    const name = 'maximize-sicherung-' + todayStr() + '-' + new Date().toTimeString().slice(0, 8).replace(/:/g, '') + '.json';
+    try { await window.MaximizeApp.saveText(name, JSON.stringify(payload)); }
+    catch (e) { setStatus('Die Sicherung konnte nicht gespeichert werden.', true); return; }
+    where = ' Sie liegt im Ordner Dokumente/Maximize.';
+  } else {
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'maximize-sicherung-' + todayStr() + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
   settings.lastBackup = todayStr();
   saveSettings();
   updateBackupInfo();
-  setStatus('Sicherung gespeichert (' + habits.length + ' Gewohnheiten, ' + gym.workouts.length + ' Trainings, ' + sleep.nights.length + ' Nächte, ' + planner.tasks.length + ' Aufgaben, ' + planner.notes.length + ' Notizen).', false);
+  setStatus('Sicherung gespeichert (' + habits.length + ' Gewohnheiten, ' + gym.workouts.length + ' Trainings, ' + sleep.nights.length + ' Nächte, ' + planner.tasks.length + ' Aufgaben, ' + planner.notes.length + ' Notizen).' + where, false);
 }
 
 // Prüft, ob ein Eintrag aus einer Datei (oder dem Speicher) wie eine echte Gewohnheit aussieht.

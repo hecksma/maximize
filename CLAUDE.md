@@ -1,7 +1,7 @@
 # Maximize: Regeln für Claude
 
 Persönliche Alltags-App von Max mit vier Bereichen: **Planner** (Aufgaben, Notizen, Einkauf), **Habits**, **Gym** und **Schlaf**.
-Heute ist sie eine Web-App (PWA) auf GitHub Pages. Als Nächstes wird daraus eine richtige Android-App, siehe `ROADMAP.md`.
+Heute ist sie eine Web-App (PWA) auf GitHub Pages. Daraus entsteht gerade eine richtige Android-App (Ordner `app/`, Capacitor), siehe `ROADMAP.md`.
 Aufbau, Datenspeicher und Änderungsverlauf stehen in `README.md`.
 
 ## Niemals
@@ -22,6 +22,7 @@ Aufbau, Datenspeicher und Änderungsverlauf stehen in `README.md`.
 
 ## Code
 
+- **Android-App:** Sie nutzt dieselben Web-Dateien. Android-Funktionen nur über `window.MaximizeApp` aufrufen (`app/web/native.js`) und immer prüfen, ob es vorhanden ist, damit die Web-Version weiterläuft. `app/www` wird erzeugt und nie von Hand geändert.
 - Reines HTML, CSS und JavaScript, ohne Framework, Bibliotheken und Build-Schritt. Die Skripte laden in der Reihenfolge aus `index.html` und teilen sich Funktionen und Variablen. Vor neuen globalen Namen prüfen, ob es sie schon gibt.
 - Kommentare auf Deutsch. Sie erklären, warum etwas so gelöst ist.
 - Neue Datei: in `index.html` **und** in `APP_FILES` in `sw.js` eintragen.

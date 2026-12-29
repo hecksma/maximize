@@ -323,6 +323,7 @@ function alertRestOver() {
 // ---- Bildschirm anlassen ----
 
 async function holdScreen() {
+  if (window.MaximizeApp) { if (active) window.MaximizeApp.keepAwake(true); return; }
   if (!active || wakeLock || !navigator.wakeLock) return;
   try {
     wakeLock = await navigator.wakeLock.request('screen');
@@ -331,6 +332,7 @@ async function holdScreen() {
 }
 
 function releaseScreen() {
+  if (window.MaximizeApp) window.MaximizeApp.keepAwake(false);
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
 }
 

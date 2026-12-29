@@ -84,7 +84,10 @@ function sanitizeSleepActive(a) {
   if (bed === null || wake === null || wake <= bed || wake - bed > 48 * 3600e3) return null;
   const d = new Date(wake);
   const time = (typeof a.time === 'string' && TIME_RE.test(a.time)) ? a.time : pad(d.getHours()) + ':' + pad(d.getMinutes());
-  return { bed, wake, time };
+  const out = { bed, wake, time };
+  // Nur in der Android-App: Weckzeiten, die an die Uhr-App gingen (die letzte ist die aktuelle)
+  if (Array.isArray(a.alarms)) out.alarms = a.alarms.filter(t => typeof t === 'string' && TIME_RE.test(t)).slice(-10);
+  return out;
 }
 
 function loadSleep() {

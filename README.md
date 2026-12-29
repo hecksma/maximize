@@ -19,6 +19,9 @@ js/sleep-data.js    Schlaf: Datenmodell, Prüfung, Zusammenführen
 js/sleep-view.js    Schlaf: Gute-Nacht-Ablauf, Morgenfrage, Notizen/Symptome, Statistik
 js/planner-data.js  Planner: Daten (Aufgaben, Notizen, Labels, Wiederholungen)
 js/planner-view.js  Planner: Anzeige, Aufgaben- und Notiz-Fenster, Checklisten, Suche
+js/planner-voice.js Planner: Aufgaben per Sprache oder als Liste, Erkennung von Datum und Uhrzeit
+js/shop-data.js     Einkauf: Katalog, Erkennung, Statistik-Daten
+js/shop-view.js     Einkauf: Anzeige
 js/secret.js        Planner: Geheimbereich (geheimes Zeichen, PIN, Sperre)
 js/gym-view.js      Gym: Startseite, Übungsseiten, Verlauf
 js/gym-workout.js   Gym: laufendes Training, Pausen-Timer, Routinen-Editor
@@ -27,6 +30,7 @@ js/nav.js           Bereiche der unteren Leiste, Zurück-Geste, Eingabefelder
 js/main.js          Start der App
 sw.js               Service Worker (Offline-Betrieb, Updates)
 manifest.json       Name, Farben und Icons für die Installation
+app/                Android-App (Capacitor), siehe „Android-App"
 ```
 
 Die Skripte werden in der Reihenfolge aus `index.html` geladen und teilen sich Funktionen
@@ -41,6 +45,7 @@ und Variablen. Eine neue Datei muss in `index.html` (Skript-Zeile) **und** in `s
 | `maximize-gym-active` | gerade laufendes Training (Autosave) |
 | `maximize-sleep` | Nächte, Notizen-Auswahl, Schlafziel, Weckzeiten pro Wochentag |
 | `maximize-sleep-active` | laufende Nacht (bis du morgens antwortest) |
+| `maximize-planner` | Aufgaben, Notizen, Labels, Einkauf |
 | `maximize-settings` | Einstellungen |
 | `maximize-view` | zuletzt geöffneter Bereich |
 | `maximize-schema` | Version des Datenaufbaus (siehe `migrate()` in `main.js`) |
@@ -67,6 +72,29 @@ Arbeitstag 1.2.x usw. (1.4.x = Sonntag, 25.10.2026; 2.0 = Meilenstein Schlaf; 2.
 1. `APP_VERSION` in `js/core.js`, `CACHE` in `sw.js` und `?v=` an den Dateien in `index.html` erhöhen.
 2. In GitHub Desktop: Commit, Push. Nach ca. einer Minute ist die neue Version unter GitHub Pages erreichbar.
 3. App auf dem Handy komplett schließen und neu öffnen. Die Versionsnummer steht unten in den Einstellungen.
+
+## Android-App
+
+Der Ordner `app/` verpackt dieselben Web-Dateien mit [Capacitor](https://capacitorjs.com) als Android-App.
+
+```
+app/kopiere-web.mjs      kopiert die Web-App nach app/www und ergänzt Schriften und Android-Brücke
+app/web/native.js        Brücke: Wecker, Bildschirm anlassen, Sicherung speichern, Zurück-Geste
+app/web/app.css          Schriften und Abstand zur Statusleiste
+app/android/             Android-Projekt, eigene Teile in GeraetPlugin.java
+```
+
+Der gemeinsame Code fragt mit `window.MaximizeApp`, ob er in der Android-App läuft. Im Browser gibt es das nicht.
+
+Einmalig auf dem PC: [Node 24](https://nodejs.org) und [Android Studio](https://developer.android.com/studio) installieren.
+Auf dem Handy die Entwickleroptionen freischalten (siebenmal auf die Build-Nummer tippen) und „USB-Debugging" einschalten.
+
+1. Terminal im Ordner `app` öffnen, beim ersten Mal `npm install`.
+2. `npm run android` kopiert den aktuellen Stand und öffnet Android Studio.
+3. Handy per USB anschließen, oben auswählen und auf den grünen Pfeil (Run) klicken.
+
+Nach jeder Änderung an der Web-App Schritt 2 und 3 wiederholen. Die Versionsnummer kommt aus `APP_VERSION`.
+Die Android-App hat einen eigenen Speicher, sie sieht die Daten der Web-App nicht.
 
 ## Wichtig
 
@@ -127,3 +155,7 @@ oder Trainings-CSV).
 ### 2.13.0
 - Planner: Aufgaben per Sprache oder als Liste eingeben. Neuer Mikrofon-Knopf in der unteren Leiste (nur bei Aufgaben). Der Text wird lokal ausgewertet (js/planner-voice.js, keine KI, nichts geht ins Netz): Datum (heute, morgen, Wochentage, 24.12., in 3 Tagen, nächste Woche, am Wochenende), Uhrzeit (18 Uhr, 18:30, halb sieben, in 2 Stunden, abends), Wiederholung (täglich, jeden Montag und Mittwoch), „wichtig", und mehrere Aufgaben in einem Satz (getrennt bei „und"/Komma nur, wenn beide Teile eine Zeitangabe haben, sowie bei „dann", „danach", Zeilenumbruch, Satzende). Eine Vorschau zeigt alle erkannten Aufgaben zum Ändern, Abwählen und Speichern.
 - Aufgaben haben jetzt eine optionale Uhrzeit (`time`), sichtbar auf der Karte, im Aufgaben-Fenster einstellbar, sortiert innerhalb eines Tages. Ältere Sicherungen laden unverändert.
+
+### 2.14.0
+- Erste Fassung der Android-App (Ordner `app/`). In der Web-Version ändert sich nichts.
+- Nur in der Android-App: „Gute Nacht" übergibt die Weckzeit an die Uhr-App, auch nach einer Änderung. Übergebene Weckzeiten stehen in `alarms` der laufenden Nacht. Sicherungen landen im Ordner `Dokumente/Maximize`.
