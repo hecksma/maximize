@@ -36,6 +36,17 @@ function nextWake(timeStr, from) {
   return d;
 }
 
+// Zeitpunkt des Vorweckers oder null. Läge er schon in der Vergangenheit, würde ihn die Uhr-App auf morgen stellen.
+function preWakeAt(wakeMs, pre) {
+  const at = wakeMs - pre * 60000;
+  return pre && at > Date.now() + 60000 ? at : null;
+}
+function setPreAt(night) {
+  const at = preWakeAt(night.wake, night.pre);
+  if (at) night.preAt = at; else delete night.preAt;
+}
+const preTime = (night) => night.preAt ? clockText(new Date(night.preAt)) : '';
+
 // Vorschlag für die Weckzeit: die zuletzt genutzte Zeit für den Wochentag, an dem du aufwachst
 function defaultWakeTime() {
   const now = Date.now();
@@ -167,7 +178,26 @@ function renderSleep() {
 function planLineText(timeStr) {
   const w = nextWake(timeStr, Date.now());
   const mins = Math.round((w.getTime() - Date.now()) / 60000);
-  return dayLong(fmt(w)) + ' · bis dahin ' + fmtDur(mins);
+  const at = preWakeAt(w.getTime(), sleep.preMin);
+  return dayLong(fmt(w)) + ' · bis dahin ' + fmtDur(mins)
+    + (!sleep.preMin ? '' : at ? ' · Vorwecker um ' + clockText(new Date(at)) : ' · zu kurz für den Vorwecker');
+}
+
+// Vorwecker: feste Werte oder eine eigene Minutenzahl
+function preWakeHtml() {
+  const v = sleep.preMin, own = v > 0 && !PRE_CHOICES.includes(v), edit = sleepState.preEdit;
+  const chip = (n, text) => '<button type="button" class="chip" data-act="s-pre" data-v="' + n + '" aria-pressed="' + (!edit && v === n) + '">' + text + '</button>';
+  return '<div class="ne-label">Vorwecker <span>Minuten vor der Weckzeit</span></div>'
+    + '<div class="chips wrap">' + chip(0, 'Aus') + PRE_CHOICES.map(n => chip(n, n)).join('')
+    + '<button type="button" class="chip" data-act="s-pre-own" aria-pressed="' + (edit || own) + '">' + (own && !edit ? v : 'Eigene') + '</button></div>'
+    + (edit ? '<div class="newtag-row"><input type="text" inputmode="numeric" class="text-input" id="preInput" maxlength="3" value="' + (own ? v : '') + '" placeholder="1 bis ' + PRE_MAX + '" aria-label="Minuten vor der Weckzeit" />'
+      + '<button type="button" class="btn primary" data-act="s-pre-save">Fertig</button></div><p class="status error" id="preMsg" role="alert"></p>' : '');
+}
+function setPreMin(n) { sleep.preMin = n; sleepState.preEdit = false; saveSleep(); renderSleep(); }
+function savePreInput() {
+  const t = document.getElementById('preInput').value.trim(), n = Number(t);
+  if (/^\d+$/.test(t) && n >= 1 && n <= PRE_MAX) setPreMin(n);
+  else document.getElementById('preMsg').textContent = 'Bitte gib 1 bis ' + PRE_MAX + ' Minuten ein.';
 }
 
 function goodNightHtml() {
@@ -183,6 +213,7 @@ function goodNightHtml() {
     + '<p class="hint" id="sleepPlan" style="margin:8px 0 12px;">' + planLineText(time) + '</p>'
     + '<div class="ne-label">Vorschlag nach Schlafzyklen <span>etwa 90 Minuten pro Zyklus</span></div>'
     + '<div class="chips wrap">' + chips + '</div>'
+    + preWakeHtml()
     + draftBoxHtml()
     + '<div class="start-row" style="margin-top:16px;"><button type="button" class="btn primary" data-act="s-start">Gute Nacht</button></div></div>';
 }
@@ -196,37 +227,61 @@ function sleepingHtml() {
     + '<input type="text" readonly id="sleepWake2" class="time-input tp" data-tp="time" data-title="Wecken um" value="' + a.time + '" aria-label="Weckzeit" />'
     + '<div id="alarmHint">' + alarmHintHtml() + '</div>'
     + draftBoxHtml()
+    + (a.preAt && Date.now() >= a.preAt ? '<button type="button" class="btn pre-up" data-act="s-up-pre">Um ' + preTime(a) + ' aufgestanden</button>' : '')
     + '<div class="end-row"><button type="button" class="btn danger" data-act="s-cancel">Abbrechen</button><span class="spacer"></span>'
     + '<button type="button" class="btn" data-act="s-up">Jetzt aufgestanden</button></div></div>';
 }
 // Hinweis zum Wecker. In der Android-App stellt die App ihn selbst, im Browser geht das nicht.
 function alarmHintHtml() {
-  const a = sleepActive, sent = a.alarms || [], ok = sent[sent.length - 1] === a.time;
-  const old = sent.filter((t, i) => t !== a.time && sent.indexOf(t) === i);
-  let html = '<p class="hint" style="margin:16px 0 0;">' + (ok
-    ? 'Der Wecker für <b>' + a.time + '</b> ist an die Uhr-App übergeben.'
+  const a = sleepActive, ok = (a.alarms || []).slice(-1)[0] === a.time;
+  const pre = preTime(a), preOk = !!pre && (a.preAlarms || []).slice(-1)[0] === pre;
+  const sent = (a.preAlarms || []).concat(a.alarms || []);
+  const old = sent.filter((t, i) => t !== a.time && t !== pre && sent.indexOf(t) === i);
+  let html = '<p class="hint" style="margin:16px 0 0;">' + (ok && preOk
+    ? 'Die Wecker für <b>' + pre + '</b> und <b>' + a.time + '</b> sind an die Uhr-App übergeben.'
+    : !ok && pre && !preOk ? 'Vergiss nicht, die Wecker in der Uhr-App auf <b>' + pre + '</b> und <b>' + a.time + '</b> zu stellen.'
+    : ok ? 'Der Wecker für <b>' + a.time + '</b> ist an die Uhr-App übergeben.'
     : 'Vergiss nicht, den Wecker in der Uhr-App auf <b>' + a.time + '</b> zu stellen.') + '</p>';
+  if (ok && pre && !preOk) html += '<p class="hint" style="margin:6px 0 0;">' + (preSending === a
+    ? 'Der Vorwecker für <b>' + pre + '</b> folgt gleich.' : 'Stelle den Vorwecker dort bitte selbst auf <b>' + pre + '</b>.') + '</p>';
   // Android lässt Apps fremde Wecker nicht zuverlässig löschen, das bleibt Handarbeit
-  if (old.length) html += '<p class="hint" style="margin:6px 0 0;">Schalte dort den alten Wecker für <b>' + old.join(', ') + '</b> aus.</p>';
+  if (old.length) html += '<p class="hint" style="margin:6px 0 0;">Schalte dort ' + (old.length > 1 ? 'die' : 'den') + ' alten Wecker für <b>' + old.join(', ') + '</b> aus.</p>';
   if (window.MaximizeApp) html += '<button type="button" class="tool-btn" data-act="s-alarms" style="margin-top:10px;">Wecker in der Uhr-App ansehen</button>';
   return html;
 }
-// Übergibt die aktuelle Weckzeit an die Uhr-App (nur Android-App)
+// Übergibt die aktuelle Weckzeit an die Uhr-App (nur Android-App). Die eigentliche Weckzeit geht zuerst hin,
+// damit sie auch dann steht, wenn beim Vorwecker etwas dazwischenkommt.
+let preSending = null; // Nacht, deren Vorwecker gerade noch unterwegs ist
 async function sendAlarm() {
   const night = sleepActive;
   if (!window.MaximizeApp || !night) return;
-  const time = night.time, ok = await window.MaximizeApp.setAlarm(time);
+  const time = night.time, wake = night.wake, pre = preTime(night);
+  const showHint = () => { const el = document.getElementById('alarmHint'); if (el) el.innerHTML = alarmHintHtml(); };
+  const ok = await window.MaximizeApp.setAlarm(time);
   if (sleepActive !== night) return; // Nacht wurde inzwischen beendet
   if (ok) { night.alarms = (night.alarms || []).filter(t => t !== time).concat(time); saveSleepActive(); }
-  const el = document.getElementById('alarmHint');
-  if (el) el.innerHTML = alarmHintHtml();
+  if (night.wake !== wake) return; // Weckzeit inzwischen geändert, der neue Aufruf macht weiter
+  const sendPre = ok && !!pre && (night.preAlarms || []).slice(-1)[0] !== pre;
+  preSending = sendPre ? night : null;
+  showHint();
   // Erst nach dem Wecker, damit die Frage nach der Erlaubnis ihn nicht aufhält
-  window.MaximizeApp.askAtWake(night.wake, time);
+  await window.MaximizeApp.askAtWake(wake, time, pre);
+  if (!sendPre) return;
+  await window.MaximizeApp.whenInFront();
+  if (sleepActive !== night || night.wake !== wake) return;
+  const preOk = night.preAt > Date.now() + 60000 && await window.MaximizeApp.setAlarm(pre, 'Maximize Vorwecker');
+  if (sleepActive !== night) return;
+  if (preOk) { night.preAlarms = (night.preAlarms || []).filter(t => t !== pre).concat(pre); saveSleepActive(); }
+  if (night.wake !== wake) return;
+  preSending = null;
+  showHint();
 }
 // Endet die Nacht vor der Weckzeit, klingelt der Wecker trotzdem noch
 function alarmStillOn(night) {
-  return night && night.alarms && night.alarms.length && Date.now() < night.wake
-    ? 'Der Wecker in der Uhr-App ist noch an. Schalte ihn dort aus.' : '';
+  if (!night || !night.alarms || !night.alarms.length || Date.now() >= night.wake) return '';
+  const preOn = night.preAt > Date.now() && (night.preAlarms || []).includes(preTime(night));
+  return preOn ? 'Die Wecker für ' + preTime(night) + ' und ' + night.time + ' in der Uhr-App sind noch an. Schalte sie dort aus.'
+    : 'Der Wecker für ' + night.time + ' in der Uhr-App ist noch an. Schalte ihn dort aus.';
 }
 function sleepLeftText() {
   const a = sleepActive, now = Date.now();
@@ -236,8 +291,9 @@ function sleepLeftText() {
 function wakeCardHtml() {
   const a = sleepActive;
   const edit = sleepState.askEdit;
+  const early = a.preAt && !edit ? '<button type="button" class="btn pre-up" data-act="s-wake-pre">Schon um ' + preTime(a) + '</button>' : '';
   return '<div class="stats-title" style="margin-top:20px;">Guten Morgen</div>'
-    + '<div class="night-card"><p style="margin:0 0 12px;font-size:16px;">Um <b>' + a.time + '</b> aufgestanden?</p>'
+    + '<div class="night-card"><p style="margin:0 0 12px;font-size:16px;">Um <b>' + a.time + '</b> aufgestanden?</p>' + early
     + (edit ? '<label class="ne-label" for="wakeTimeInline">Wann bist du aufgewacht?</label><input type="text" readonly id="wakeTimeInline" class="time-input tp" data-tp="time" data-title="Aufgewacht um" value="' + a.time + '" aria-label="Aufwachzeit" /><p class="status error" id="wakeMsgInline" role="alert"></p>'
         + '<div class="end-row"><button type="button" class="btn danger" data-act="s-wake-discard">Verwerfen</button><button type="button" class="btn" data-act="s-wake-now">Jetzt</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-save">Speichern</button></div>'
       : '<div class="end-row" style="margin-top:6px;"><button type="button" class="btn" data-act="s-wake-no">Nein, andere Zeit</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-yes">Ja</button></div>')
@@ -278,13 +334,16 @@ function showWakeEdit(edit) {
   document.getElementById('wakeNow').hidden = !edit;
   document.getElementById('wakeDiscard').hidden = !edit;
   document.getElementById('wakeNo').hidden = edit;
+  const early = document.getElementById('wakeEarly');
+  early.hidden = edit || !sleepActive || !sleepActive.preAt;
+  if (!early.hidden) early.textContent = 'Schon um ' + preTime(sleepActive);
   document.getElementById('wakeYes').textContent = edit ? 'Speichern' : 'Ja';
 }
 // Antwort aus der Benachrichtigung (nur Android-App). Eine alte Benachrichtigung darf keine neue Nacht beenden.
 function answerWakeNotice(wake, action) {
   if (!sleepActive || sleepActive.wake !== wake || Date.now() < wake) return;
-  if (action === 'yes') {
-    const msg = saveWake(null);
+  if (action === 'yes' || (action === 'early' && sleepActive.preAt)) {
+    const msg = saveWake(action === 'early' ? preTime(sleepActive) : null);
     if (msg) { openWakeSheet(true); document.getElementById('wakeMsg').textContent = msg; }
     else if (wakeSheet.open) wakeSheet.close();
   } else openWakeSheet(action === 'other');
@@ -297,6 +356,8 @@ function saveWake(timeStr, useNow) {
   let wakeMs = a.wake, how = 'ok';
   if (useNow) {
     wakeMs = Date.now(); how = 'edit';
+  } else if (timeStr && timeStr === preTime(a)) {
+    wakeMs = a.preAt; how = 'edit'; // eigener Fall, weil der Vorwecker auch vor Mitternacht liegen kann
   } else if (timeStr && timeStr !== a.time) {
     if (!TIME_RE.test(timeStr)) return 'Bitte gib eine Uhrzeit an.';
     const d = new Date(a.wake);
@@ -323,6 +384,10 @@ document.getElementById('wakeNow').addEventListener('click', () => {
   const msg = saveWake(null, true);
   if (msg) document.getElementById('wakeMsg').textContent = msg; else wakeSheet.close();
 });
+document.getElementById('wakeEarly').addEventListener('click', () => {
+  const msg = saveWake(preTime(sleepActive));
+  if (msg) { showWakeEdit(true); document.getElementById('wakeMsg').textContent = msg; } else wakeSheet.close();
+});
 document.getElementById('wakeNo').addEventListener('click', () => {
   showWakeEdit(true);
 });
@@ -341,11 +406,16 @@ sleepEl.addEventListener('click', (e) => {
     inp.value = b.dataset.time; sleepState.draftWake = b.dataset.time;
     document.getElementById('sleepPlan').textContent = planLineText(b.dataset.time);
   }
+  else if (act === 's-pre') setPreMin(Number(b.dataset.v));
+  else if (act === 's-pre-own') { sleepState.preEdit = true; renderSleep(); document.getElementById('preInput').focus(); }
+  else if (act === 's-pre-save') savePreInput();
   else if (act === 's-start') {
+    if (sleepState.preEdit) { savePreInput(); if (sleepState.preEdit) return; } // eine eingetippte Zahl nicht verlieren
     const time = (document.getElementById('sleepWake').value || '').slice(0, 5);
     if (!TIME_RE.test(time)) return;
     const now = Date.now(), wake = nextWake(time, now);
     sleepActive = { bed: now, wake: wake.getTime(), time };
+    if (sleep.preMin) { sleepActive.pre = sleep.preMin; setPreAt(sleepActive); }
     sleep.wakeByWeekday[weekdayIdx(wake)] = time;
     saveSleep(); saveSleepActive();
     sleepState.draftWake = null; sleepState.asked = false; sleepState.askEdit = false;
@@ -354,8 +424,8 @@ sleepEl.addEventListener('click', (e) => {
   }
   else if (act === 's-alarms') window.MaximizeApp.showAlarms().then(ok => { if (!ok) showToast('Die Uhr-App ließ sich nicht öffnen.', 4000); });
   else if (act === 's-cancel') { if (twoStep(b, 'Wirklich abbrechen?')) { const on = alarmStillOn(sleepActive); sleepActive = null; saveSleepActive(); renderSleep(); if (on) showToast(on, 8000); } }
-  else if (act === 's-up') { const bad = nightLengthError(Date.now()); if (bad) { showToast(bad, 5000); return; } const on = alarmStillOn(sleepActive), n = finishNight(Date.now(), 'edit'); if (n) { showToast('<b>Nacht gespeichert</b><br />' + fmtDur(nightMinutes(n)) + ' Schlaf' + (on ? '<br />' + on : ''), on ? 8000 : 4000); renderSleep(); } }
-  else if (act === 's-wake-yes') { const m = saveWake(null); if (m) { sleepState.askEdit = true; renderSleep(); document.getElementById('wakeMsgInline').textContent = m; } }
+  else if (act === 's-up' || act === 's-up-pre') { const up = act === 's-up' ? Date.now() : sleepActive.preAt, bad = nightLengthError(up); if (bad) { showToast(bad, 5000); return; } const on = alarmStillOn(sleepActive), n = finishNight(up, 'edit'); if (n) { showToast('<b>Nacht gespeichert</b><br />' + fmtDur(nightMinutes(n)) + ' Schlaf' + (on ? '<br />' + on : ''), on ? 8000 : 4000); renderSleep(); } }
+  else if (act === 's-wake-yes' || act === 's-wake-pre') { const m = saveWake(act === 's-wake-pre' ? preTime(sleepActive) : null); if (m) { sleepState.askEdit = true; renderSleep(); document.getElementById('wakeMsgInline').textContent = m; } }
   else if (act === 's-wake-discard') { if (twoStep(b, 'Sicher?')) discardNight(); }
   else if (act === 's-wake-no') { sleepState.askEdit = true; renderSleep(); }
   else if (act === 's-wake-now') { const m = saveWake(null, true); if (m) document.getElementById('wakeMsgInline').textContent = m; }
@@ -397,6 +467,7 @@ function addTag(night) {
 }
 
 sleepEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'preInput') { e.preventDefault(); savePreInput(); }
   if (e.key === 'Enter' && e.target.id === 'newTagInput') {
     e.preventDefault();
     const night = sleep.nights.find(n => n.id === sleepState.newTagFor);
@@ -417,6 +488,7 @@ sleepEl.addEventListener('change', (e) => {
     // Die Weckzeit liegt immer nach dem Einschlafen, aber nicht vor jetzt
     const w = wake.getTime() > Date.now() ? wake : nextWake(e.target.value, Date.now());
     sleepActive.wake = w.getTime(); sleepActive.time = e.target.value;
+    setPreAt(sleepActive); // der Vorwecker wandert mit
     saveSleepActive();
     document.getElementById('sleepBig').textContent = sleepActive.time;
     document.getElementById('alarmHint').innerHTML = alarmHintHtml();

@@ -10,6 +10,7 @@
 //   'ok' = du hast die Weckzeit bestätigt, 'edit' = du hast eine andere Zeit angegeben,
 //   'manual' = von Hand nachgetragen.
 // Die laufende Nacht liegt separat: { bed: Zeitstempel, wake: Zeitstempel (geplant), time: 'HH:MM' }.
+// Mit Vorwecker zusätzlich pre (Minuten vor der Weckzeit) und preAt (sein Zeitstempel, fehlt, wenn die Zeit dafür nicht reicht).
 // Erst wenn du am Morgen antwortest, wird daraus ein Eintrag in der Liste.
 
 const SLEEP_KEY = 'maximize-sleep';
@@ -18,11 +19,12 @@ const DEFAULT_TAGS = ['Spätes Training', 'Koffein', 'Alkohol', 'Spät gegessen'
 const DEFAULT_SICK = ['Schnupfen', 'Husten', 'Halsschmerzen', 'Fieber', 'Kopfschmerzen', 'Magen-Darm'];
 const DT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const PRE_CHOICES = [5, 10, 15], PRE_MAX = 120; // Vorwecker in Minuten
 
-let sleep = { nights: [], draft: null, tags: DEFAULT_TAGS.slice(), sickTags: DEFAULT_SICK.slice(), goalMin: 480, wakeByWeekday: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '07:00'] };
+let sleep = { nights: [], draft: null, tags: DEFAULT_TAGS.slice(), sickTags: DEFAULT_SICK.slice(), goalMin: 480, preMin: 0 /* Vorwecker, 0 = aus */, wakeByWeekday: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '07:00'] };
 let sleepActive = null;
 // Was gerade angezeigt wird (nur im Speicher der Seite)
-const sleepState = { page: 'main', tab: 'night', calMonth: null, calSel: null, openId: null, shown: 14, draftWake: null, askEdit: false, newTagFor: null, newTagKind: 'tag', sickOpen: null, draftOpen: false, asked: false };
+const sleepState = { page: 'main', tab: 'night', calMonth: null, calSel: null, openId: null, shown: 14, draftWake: null, askEdit: false, preEdit: false, newTagFor: null, newTagKind: 'tag', sickOpen: null, draftOpen: false, asked: false };
 
 // Datum und Uhrzeit als Text ("2026-10-25T23:10") und zurück. Immer in deiner Ortszeit.
 function parseDT(s) { return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16)); }
@@ -32,7 +34,7 @@ function nightMinutes(n) { return Math.round((parseDT(n.wake) - parseDT(n.bed)) 
 function cleanTag(t) { return typeof t === 'string' ? t.trim().replace(/\s+/g, ' ').slice(0, 24) : ''; }
 
 function sanitizeSleep(raw) {
-  const out = { nights: [], draft: null, tags: [], sickTags: [], goalMin: 480, wakeByWeekday: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '07:00'] };
+  const out = { nights: [], draft: null, tags: [], sickTags: [], goalMin: 480, preMin: 0, wakeByWeekday: ['07:00', '07:00', '07:00', '07:00', '07:00', '07:00', '07:00'] };
   const src = (raw && typeof raw === 'object') ? raw : null;
   if (!src) { out.tags = DEFAULT_TAGS.slice(); out.sickTags = DEFAULT_SICK.slice(); return out; }
   const seen = new Set();
@@ -46,6 +48,7 @@ function sanitizeSleep(raw) {
     if (c && !seenSick.has(c.toLowerCase()) && out.sickTags.length < 40) { seenSick.add(c.toLowerCase()); out.sickTags.push(c); }
   });
   if (Number.isFinite(src.goalMin) && src.goalMin >= 240 && src.goalMin <= 720) out.goalMin = Math.round(src.goalMin / 15) * 15;
+  if (Number.isInteger(src.preMin) && src.preMin >= 0 && src.preMin <= PRE_MAX) out.preMin = src.preMin;
   if (Array.isArray(src.wakeByWeekday)) {
     for (let i = 0; i < 7; i++) if (typeof src.wakeByWeekday[i] === 'string' && TIME_RE.test(src.wakeByWeekday[i])) out.wakeByWeekday[i] = src.wakeByWeekday[i];
   }
@@ -86,7 +89,14 @@ function sanitizeSleepActive(a) {
   const time = (typeof a.time === 'string' && TIME_RE.test(a.time)) ? a.time : pad(d.getHours()) + ':' + pad(d.getMinutes());
   const out = { bed, wake, time };
   // Nur in der Android-App: Weckzeiten, die an die Uhr-App gingen (die letzte ist die aktuelle)
-  if (Array.isArray(a.alarms)) out.alarms = a.alarms.filter(t => typeof t === 'string' && TIME_RE.test(t)).slice(-10);
+  const times = (arr) => arr.filter(t => typeof t === 'string' && TIME_RE.test(t)).slice(-10);
+  if (Array.isArray(a.alarms)) out.alarms = times(a.alarms);
+  if (Array.isArray(a.preAlarms)) out.preAlarms = times(a.preAlarms); // dasselbe für den Vorwecker
+  if (Number.isInteger(a.pre) && a.pre >= 1 && a.pre <= PRE_MAX) {
+    out.pre = a.pre;
+    const preAt = numOrNull(a.preAt, 0, 4e12);
+    if (preAt !== null && preAt > bed && preAt < wake) out.preAt = preAt;
+  }
   return out;
 }
 
@@ -114,6 +124,7 @@ function saveSleepActive() {
 function mergeSleep(incoming) {
   const have = new Set(sleep.nights.map(n => n.id)), beds = new Set(sleep.nights.map(n => n.bed));
   let added = 0;
+  if (!sleep.nights.length && !sleep.preMin) sleep.preMin = incoming.preMin; // Einstellung nur auf einem leeren Gerät
   incoming.nights.forEach(n => {
     if (have.has(n.id) || beds.has(n.bed)) return;
     sleep.nights.push(n); have.add(n.id); beds.add(n.bed); added++;

@@ -13,6 +13,7 @@
   const Update = registerPlugin('Update'); // eigener Zusatz, siehe UpdatePlugin.java
   const WAKE_NOTICE = 1; // feste Nummer: Eine neue Weckzeit ersetzt die alte Benachrichtigung
   const WAKE_ACTIONS = { id: 'aufstehen', actions: [{ id: 'yes', title: 'Ja' }, { id: 'other', title: 'Andere Zeit' }] };
+  const wakeActionsWithPre = (pre) => ({ id: 'aufstehen-vorwecker', actions: [WAKE_ACTIONS.actions[0], { id: 'early', title: 'Schon um ' + pre }, WAKE_ACTIONS.actions[1]] });
 
   // Damit style.css-Ergänzungen in app.css nur hier greifen
   document.documentElement.classList.add('app');
@@ -155,22 +156,33 @@
     },
     // Übergibt einen einmaligen Wecker an die Uhr-App. Android meldet nur, ob die Uhr-App den Auftrag
     // angenommen hat, nicht, ob der Wecker wirklich steht.
-    async setAlarm(time) {
+    async setAlarm(time, label) {
       const [hour, minute] = time.split(':').map(Number);
-      try { await Geraet.setAlarm({ hour, minute, label: 'Maximize' }); return true; } catch (e) { return false; }
+      try { await Geraet.setAlarm({ hour, minute, label: label || 'Maximize' }); return true; } catch (e) { return false; }
+    },
+    // Wartet, bis Maximize wieder vorne ist. Die Uhr-App kann sich kurz oder ganz davorlegen, und aus dem
+    // Hintergrund lehnt Android einen zweiten Wecker ab, ohne es zu melden.
+    whenInFront() {
+      const pause = (ms) => new Promise(r => setTimeout(r, ms));
+      const shown = () => document.hidden ? new Promise(r => {
+        const on = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', on); r(); } };
+        document.addEventListener('visibilitychange', on);
+      }) : null;
+      return (async () => { do { await shown(); await pause(1500); } while (document.hidden); })();
     },
     async showAlarms() {
       try { await Geraet.showAlarms(); return true; } catch (e) { return false; }
     },
     // Fragt zur Weckzeit per Benachrichtigung „Um 7:00 aufgestanden?". Ohne Ton und Vibration, denn der Wecker klingelt schon.
     // Beim ersten Mal fragt Android nach der Erlaubnis. Ohne sie bleibt die Frage in der App.
-    async askAtWake(wake, time) {
+    // pre = Uhrzeit des Vorweckers ('' = keiner), dann lässt sich auch diese Zeit direkt antippen.
+    async askAtWake(wake, time, pre) {
       try {
         await Notices.createChannel({ id: 'aufstehen', name: 'Aufstehen bestätigen', importance: 2, visibility: 1 });
-        await Notices.registerActionTypes({ types: [WAKE_ACTIONS] });
+        await Notices.registerActionTypes({ types: pre ? [WAKE_ACTIONS, wakeActionsWithPre(pre)] : [WAKE_ACTIONS] });
         await Notices.schedule({ notifications: [{
           id: WAKE_NOTICE, title: 'Um ' + time + ' aufgestanden?', body: 'Tippe auf „Ja“, um die Nacht zu speichern.',
-          schedule: { at: new Date(wake), allowWhileIdle: true }, channelId: 'aufstehen', actionTypeId: 'aufstehen',
+          schedule: { at: new Date(wake), allowWhileIdle: true }, channelId: 'aufstehen', actionTypeId: pre ? 'aufstehen-vorwecker' : 'aufstehen',
           smallIcon: 'ic_stat_maximize', iconColor: '#E8A33D', extra: { wake }
         }] });
         // Wurde die Nacht beendet, während Android noch nach der Erlaubnis fragte?

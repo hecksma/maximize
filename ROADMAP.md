@@ -1,6 +1,6 @@
 # Maximize: Weg zur Android-App
 
-Stand: 29.12.2026, Version 2.14.6.
+Stand: 29.12.2026, Version 2.14.7.
 
 ## Ziel
 
@@ -33,6 +33,7 @@ Bis zum Datenumzug (Etappe 3) bleibt die Web-App die Hauptversion. Die Android-A
 - [x] Auf dem Handy getestet, der Wecker funktioniert.
 - [x] Entschieden (Max, 29.12.2026): Der Wecker bleibt in der Uhr-App. Weil sie nicht meldet, wann er ausgeschaltet wird, fragt Maximize zur Weckzeit „Um 7:00 aufgestanden?" und Max bestätigt mit einem Tipp. Einen alten Wecker schaltet Max in der Uhr-App selbst aus. Ein eigener Wecker in Maximize bleibt eine spätere Möglichkeit.
 - [x] Benachrichtigung auf dem Handy geprüft (Max, 29.12.2026).
+- [ ] Vorwecker (2.14.7): auf dem Handy prüfen, ob beide Wecker in der Uhr-App stehen.
 
 **Fertig, wenn** der Wecker mehrere Nächte zuverlässig war. In dieser Zeit zur Sicherheit einen zweiten Wecker von Hand stellen.
 

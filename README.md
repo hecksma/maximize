@@ -227,3 +227,7 @@ oder Trainings-CSV).
 - Helle Darstellung „Papier“ für alle vier Bereiche. In den Einstellungen unter „Darstellung“: Automatisch (folgt dem Handy, voreingestellt), Hell, Dunkel. Die Wahl steht auch in der Sicherung.
 - Systemschrift statt Fraunces und Inter. Die App lädt keine Schriften mehr von Google.
 - Android-App: Die Symbole in der Statusleiste passen sich an. Eine neue Installationsdatei ist nicht nötig.
+
+### 2.14.7
+- Schlaf: Vorwecker unter „Gute Nacht" (aus, 5, 10, 15 oder eigene 1 bis 120 Minuten vor der Weckzeit, `preMin`). Die laufende Nacht merkt sich `pre` und `preAt`. Wer schon dann aufsteht, trägt die Zeit mit einem Tipp ein.
+- Android-App: Beide Wecker gehen nacheinander an die Uhr-App, zuerst der zur eigentlichen Weckzeit. Eine neue Installationsdatei ist nicht nötig.

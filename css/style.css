@@ -1184,6 +1184,8 @@ html, body { overscroll-behavior-y: contain; }
 .newtag-row .text-input { margin: 0; flex: 1; }
 .sleeping { text-align: center; }
 .sleeping .ne-label { text-align: left; }
+.pre-up { width: 100%; }
+.sleeping .pre-up { margin-top: 16px; }
 .big-time { font-family: var(--font); font-weight: 700; font-size: 56px; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--sage); }
 .cal-day.partial { background: rgba(var(--accent-rgb), 0.28); border-color: transparent; }
 .leg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 10px; vertical-align: -1px; }
