@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         // Eigene Zusätze müssen vor dem Start der Brücke angemeldet sein
         registerPlugin(GeraetPlugin.class);
         registerPlugin(SpeicherPlugin.class);
+        registerPlugin(SprachePlugin.class);
         registerPlugin(UpdatePlugin.class);
         // Heruntergeladene Fassung des Web-Teils benutzen, wenn es eine neuere als die mitgelieferte gibt
         File web = new WebFassung(this).beimStart();

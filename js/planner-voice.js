@@ -1,7 +1,8 @@
 // ======================================================================
 // Planner: Aufgaben per Sprache oder als Liste eingeben
-// Teil von Maximize. Der Text wird lokal im Handy ausgewertet (keine KI, nichts geht ins Netz),
-// danach zeigt eine Vorschau alle erkannten Aufgaben zum Prüfen und Ändern.
+// Teil von Maximize. Ist die KI eingerichtet (planner-ki.js), wertet sie den Text aus. Sonst, und wenn sie nicht
+// erreichbar ist, gelten die festen Regeln hier, ganz ohne Internet. Danach zeigt eine Vorschau alle erkannten
+// Aufgaben zum Prüfen und Ändern.
 // ======================================================================
 
 const PV_WD = { montag: 0, dienstag: 1, mittwoch: 2, donnerstag: 3, freitag: 4, samstag: 5, sonnabend: 5, sonntag: 6 };
@@ -146,6 +147,8 @@ const voiceSheet = document.getElementById('voiceSheet');
 const vsText = document.getElementById('vsText');
 let vsItems = null; // null = Schritt 1 (Text), sonst Liste der erkannten Aufgaben
 let vsRec = null;
+let vsNote = ''; // Hinweis über der Vorschau, wenn die KI nicht erreichbar war
+let vsWait = null; // laufende Anfrage an die KI, zum Abbrechen
 
 function vsStopMic() {
   if (vsRec) { try { vsRec.stop(); } catch (e) { /* schon beendet */ } vsRec = null; }
@@ -156,6 +159,7 @@ function vsToggleMic() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const msg = document.getElementById('vsMsg');
   if (vsRec) { vsStopMic(); return; }
+  if (window.MaximizeApp) { vsListenApp(msg); return; }
   if (!SR) { msg.textContent = 'Spracherkennung wird hier nicht unterstützt. Nutze das Mikrofon deiner Tastatur.'; return; }
   msg.textContent = '';
   const rec = new SR();
@@ -177,6 +181,29 @@ function vsToggleMic() {
   document.getElementById('vsMic').textContent = 'Stopp';
 }
 
+// In der Android-App kann die Webseite das Mikrofon nicht nutzen, dort hört der Android-Teil zu (SprachePlugin.java)
+function vsListenApp(msg) {
+  const app = window.MaximizeApp;
+  if (!app.canListen || !app.canListen()) { msg.textContent = 'Der Knopf braucht einmal die neue Installationsdatei. Nutze bis dahin das Mikrofon deiner Tastatur.'; return; }
+  msg.textContent = '';
+  let base = vsText.value; if (base && !/\s$/.test(base)) base += ' ';
+  const rec = app.listen((text, final) => {
+    if (vsRec !== rec) return;
+    vsText.value = base + text;
+    if (final) base += text + ' ';
+  }, (reason) => {
+    if (vsRec !== rec) return;
+    vsStopMic();
+    msg.textContent = reason === 'erlaubnis' ? 'Kein Zugriff auf das Mikrofon. Erlaube es in den Android-Einstellungen unter Apps, Maximize, Berechtigungen.'
+      : reason === 'netz' ? 'Für die Spracherkennung wird Internet gebraucht.'
+      : reason === 'stille' ? (vsText.value.trim() ? '' : 'Ich habe nichts gehört.')
+      : reason === 'pause' ? '' : 'Die Spracherkennung des Handys reagiert nicht. Nutze das Mikrofon deiner Tastatur.';
+  });
+  vsRec = rec;
+  document.getElementById('vsMic').setAttribute('aria-pressed', 'true');
+  document.getElementById('vsMic').textContent = 'Stopp';
+}
+
 function openVoiceSheet() {
   vsItems = null;
   vsText.value = habitInput.value.trim();
@@ -192,12 +219,14 @@ function vsDraw() {
   document.getElementById('vsBack').hidden = s1;
   document.getElementById('vsHead').textContent = s1 ? 'Aufgaben eingeben' : 'Erkannt';
   const go = document.getElementById('vsGo');
-  if (s1) { go.textContent = 'Auswerten'; go.disabled = false; return; }
+  vsText.readOnly = !!vsWait;
+  document.getElementById('vsMic').disabled = !!vsWait;
+  if (s1) { go.textContent = vsWait ? 'Werte aus …' : 'Auswerten'; go.disabled = !!vsWait; return; }
   const n = vsItems.filter(x => x.on).length;
-  go.textContent = n === 1 ? '1 Aufgabe speichern' : n + ' Aufgaben speichern';
+  go.textContent = n + ' speichern';
   go.disabled = !n;
   const today = todayStr();
-  document.getElementById('vsStep2').innerHTML = '<p class="hint" style="margin:0 0 10px;">Prüfe die Aufgaben, ändere Datum und Uhrzeit oder wähle sie ab.</p>' + vsItems.map((x, i) =>
+  document.getElementById('vsStep2').innerHTML = (vsNote ? '<p class="hint vs-note">' + escapeHtml(vsNote) + '</p>' : '') + '<p class="hint" style="margin:0 0 10px;">Prüfe die Aufgaben, ändere Datum und Uhrzeit oder wähle sie ab.</p>' + vsItems.map((x, i) =>
     '<div class="vs-row' + (x.on ? '' : ' off') + '" data-i="' + i + '">'
     + '<div class="vs-top"><button type="button" class="check-btn small' + (x.on ? ' done' : '') + '" data-vs="on" aria-pressed="' + x.on + '" aria-label="Aufgabe übernehmen">' + CHECK_SVG + '</button>'
     + '<input type="text" class="text-input" data-vs="title" maxlength="120" value="' + escapeHtml(x.title) + '" aria-label="Titel" /></div>'
@@ -228,12 +257,25 @@ document.getElementById('vsStep2').addEventListener('input', (e) => {
 document.getElementById('vsMic').addEventListener('click', vsToggleMic);
 document.getElementById('vsBack').addEventListener('click', () => { vsItems = null; vsDraw(); });
 document.getElementById('vsCancel').addEventListener('click', () => voiceSheet.close());
-voiceSheet.addEventListener('close', vsStopMic);
-document.getElementById('vsGo').addEventListener('click', () => {
+voiceSheet.addEventListener('close', () => { vsStopMic(); if (vsWait) { vsWait.abort(); vsWait = null; } });
+document.getElementById('vsGo').addEventListener('click', async () => {
   const msg = document.getElementById('vsMsg');
   if (vsItems === null) {
     vsStopMic();
-    const list = parseTaskText(vsText.value, new Date());
+    const now = new Date(), access = vsText.value.trim() ? kiAccess() : null;
+    let list = null;
+    vsNote = '';
+    msg.textContent = '';
+    if (access) {
+      const wait = vsWait = new AbortController();
+      vsDraw();
+      try { list = await kiParseTasks(access, vsText.value, now, wait.signal); }
+      catch (e) { vsNote = (KI_REASONS[e.reason] || KI_REASONS.ki) + ' Diese Aufgaben sind nach den festen Regeln erkannt.'; }
+      if (vsWait !== wait) return; // Fenster wurde inzwischen geschlossen
+      vsWait = null;
+      vsDraw();
+    }
+    if (!list) list = parseTaskText(vsText.value, now);
     if (!list.length) { msg.textContent = 'Ich habe keine Aufgabe erkannt. Schreibe oder sprich etwas wie „Morgen 18 Uhr Treffen mit Freunden“.'; return; }
     msg.textContent = '';
     vsItems = list.map(x => Object.assign({ on: true }, x));

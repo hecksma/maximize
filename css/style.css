@@ -1456,3 +1456,4 @@ input, textarea, select, [contenteditable="true"] {
 .vs-when input { min-width: 0; flex: 1; }
 .vs-when input[type=time] { flex: none; width: 110px; }
 .vs-tag { font-size: 11px; color: var(--ink-dim); margin-top: 6px; }
+.vs-note { margin: 0 0 8px; color: var(--amber); }

@@ -9,6 +9,7 @@
   const Filesystem = registerPlugin('Filesystem');
   const Geraet = registerPlugin('Geraet'); // eigener Zusatz, siehe GeraetPlugin.java
   const Notices = registerPlugin('LocalNotifications');
+  const Sprache = registerPlugin('Sprache'); // eigener Zusatz, siehe SprachePlugin.java
   const Update = registerPlugin('Update'); // eigener Zusatz, siehe UpdatePlugin.java
   const WAKE_NOTICE = 1; // feste Nummer: Eine neue Weckzeit ersetzt die alte Benachrichtigung
   const WAKE_ACTIONS = { id: 'aufstehen', actions: [{ id: 'yes', title: 'Ja' }, { id: 'other', title: 'Andere Zeit' }] };
@@ -181,6 +182,22 @@
       const notifications = [{ id: WAKE_NOTICE, title: '', body: '' }];
       Notices.cancel({ notifications }).catch(() => {});
       Notices.removeDeliveredNotifications({ notifications }).catch(() => {});
+    },
+    // Spracherkennung. Fassungen bis 2.14.4 haben den Android-Teil noch nicht.
+    canListen: () => window.Capacitor.isPluginAvailable('Sprache'),
+    // onText(text, final): Text des laufenden Abschnitts, final = Abschnitt fertig. onEnd(reason): von selbst beendet.
+    listen(onText, onEnd) {
+      let handles = [], over = false;
+      const finish = () => { over = true; handles.forEach(h => h.remove()); handles = []; };
+      const end = (reason) => { if (over) return; finish(); onEnd(reason); };
+      (async () => {
+        const add = async (name, fn) => { const h = await Sprache.addListener(name, fn); if (over) h.remove(); else handles.push(h); };
+        await add('text', (e) => { if (!over) onText(e.text, e.fertig); });
+        await add('ende', (e) => end(e.grund));
+        if (!over) await Sprache.start();
+        if (over) Sprache.stop().catch(() => {}); // während der Frage nach der Erlaubnis gestoppt
+      })().catch(e => end(e && e.code === 'erlaubnis' ? 'erlaubnis' : 'fehler'));
+      return { stop() { if (over) return; finish(); Sprache.stop().catch(() => {}); } };
     },
     keepAwake(on) { return Geraet.keepAwake({ on: !!on }).catch(() => {}); },
     // Speichert eine Textdatei im Ordner "Dokumente" des Handys. Ein Download-Link geht in der App nicht.

@@ -1,16 +1,16 @@
 {
- "version": "2.14.4",
+ "version": "2.14.5",
  "android": 1,
  "files": [
   {
    "to": "index.html",
    "from": "app/update/index.html",
-   "sha256": "d98810aeb22c1736af84e133dde29e992023244b997889266f9854ee36282921"
+   "sha256": "b46896442560da52df14cdbce4e5bd5fdd309373a91bb771e12e644bcdedf6bb"
   },
   {
    "to": "native.js",
    "from": "app/web/native.js",
-   "sha256": "ae185090fc274676b88f5132c6d965ad7f26f99a9ce53b1e579bae2a78e510b8"
+   "sha256": "08b5d67f645b5239d6ea1ddde6272ddf050aa914433aba34a2ea17cf6fca6baf"
   },
   {
    "to": "app.css",
@@ -20,7 +20,7 @@
   {
    "to": "css/style.css",
    "from": "css/style.css",
-   "sha256": "bea3a0d14ec5d30bc66682e302f7b1d03b661b654e65d1eb3f33c6cb67993244"
+   "sha256": "84ab8e772843c6ced08e30a2b883e1a24203199baef47bda86a21434676bd08c"
   },
   {
    "to": "js/backup.js",
@@ -30,7 +30,7 @@
   {
    "to": "js/core.js",
    "from": "js/core.js",
-   "sha256": "7e7e5995a7a08a674566f0af4947cce5e456727d7fe5015dc076022b1a2df6ab"
+   "sha256": "823320e3a514f264f1db8eaa7990ab2d1a8b8bebe9ee127d4a7d134d39c2d5af"
   },
   {
    "to": "js/gym-data.js",
@@ -73,6 +73,11 @@
    "sha256": "38f77ef86ce828980662d07b259c42a0fa0392a56212dfc6fd7e30a7c5a01ecf"
   },
   {
+   "to": "js/planner-ki.js",
+   "from": "js/planner-ki.js",
+   "sha256": "54b0c0d979ea4db323d59e23aadd4eb034642d13f5104a27dade0b7bcc8316e1"
+  },
+  {
    "to": "js/planner-view.js",
    "from": "js/planner-view.js",
    "sha256": "f17ac2d13015e45b737619a60e3cb364255c55f7187a16e90d840e67f0c15b6f"
@@ -80,7 +85,7 @@
   {
    "to": "js/planner-voice.js",
    "from": "js/planner-voice.js",
-   "sha256": "467d326cf11153e55d7f2ace6dd264ed1d3b204d039bd9df5b51a4588dd28f45"
+   "sha256": "94e9ecea49737d36fdaf4341e894664cecee70d48bc21d5fbe1355c06e760503"
   },
   {
    "to": "js/reminders.js",

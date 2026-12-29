@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" /></noscript>
 <!-- Aussehen der App -->
-<link rel="stylesheet" href="css/style.css?v=2.14.4" />
+<link rel="stylesheet" href="css/style.css?v=2.14.5" />
 </head>
 <body>
 
@@ -731,6 +731,32 @@
     </div>
   </details>
 
+  <details class="setting" id="kiDetails" name="settings-section" data-area="planner">
+    <summary>
+      <span>
+        <span class="setting-title">Spracheingabe mit KI</span>
+        <span class="setting-desc" id="kiInfo"></span>
+      </span>
+      <span class="chevron" aria-hidden="true"></span>
+    </summary>
+    <div class="setting-body">
+      <p class="setting-desc">Der Text aus „Aufgaben eingeben“ geht dann über deinen eigenen Server an Claude von Anthropic. Alles andere bleibt auf dem Gerät.</p>
+      <div class="field">
+      <label class="label" for="kiUrl">Adresse des Servers</label>
+      <input type="url" id="kiUrl" class="text-input" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="maximize-ki.….workers.dev" />
+      </div>
+      <div class="field">
+      <label class="label" for="kiKey">Kennwort</label>
+      <input type="password" id="kiKey" class="text-input" maxlength="200" autocomplete="off" />
+      </div>
+      <div class="tool-row">
+        <button type="button" class="tool-btn" id="kiSave">Prüfen und speichern</button>
+        <button type="button" class="tool-btn" id="kiOff" hidden>Entfernen</button>
+      </div>
+      <p class="status" id="kiStatus" role="status" aria-live="polite"></p>
+    </div>
+  </details>
+
   <div class="setting" id="secretSettings" data-area="planner" hidden>
     <span class="setting-title">Geheimbereich</span>
     <span class="setting-desc" id="secDesc">Notizen, die nur mit deinem geheimen Zeichen erscheinen. Sie tauchen in keiner Liste und keiner Suche auf.</span>
@@ -757,27 +783,28 @@
 </dialog>
 
 <!-- Die Skripte laufen der Reihe nach. Jedes hat einen Bereich der App, siehe README.md -->
-<script src="js/core.js?v=2.14.4"></script>
-<script src="js/habits.js?v=2.14.4"></script>
-<script src="js/settings.js?v=2.14.4"></script>
-<script src="js/stats.js?v=2.14.4"></script>
-<script src="js/gym-data.js?v=2.14.4"></script>
-<script src="js/gym-records.js?v=2.14.4"></script>
-<script src="js/timepick.js?v=2.14.4"></script>
-<script src="js/sleep-data.js?v=2.14.4"></script>
-<script src="js/gym-view.js?v=2.14.4"></script>
-<script src="js/gym-workout.js?v=2.14.4"></script>
-<script src="js/sleep-view.js?v=2.14.4"></script>
-<script src="js/reminders.js?v=2.14.4"></script>
-<script src="js/planner-data.js?v=2.14.4"></script>
-<script src="js/shop-data.js?v=2.14.4"></script>
-<script src="js/planner-view.js?v=2.14.4"></script>
-<script src="js/shop-view.js?v=2.14.4"></script>
-<script src="js/planner-voice.js?v=2.14.4"></script>
-<script src="js/secret.js?v=2.14.4"></script>
-<script src="js/backup.js?v=2.14.4"></script>
-<script src="js/nav.js?v=2.14.4"></script>
-<script src="js/main.js?v=2.14.4"></script>
+<script src="js/core.js?v=2.14.5"></script>
+<script src="js/habits.js?v=2.14.5"></script>
+<script src="js/settings.js?v=2.14.5"></script>
+<script src="js/stats.js?v=2.14.5"></script>
+<script src="js/gym-data.js?v=2.14.5"></script>
+<script src="js/gym-records.js?v=2.14.5"></script>
+<script src="js/timepick.js?v=2.14.5"></script>
+<script src="js/sleep-data.js?v=2.14.5"></script>
+<script src="js/gym-view.js?v=2.14.5"></script>
+<script src="js/gym-workout.js?v=2.14.5"></script>
+<script src="js/sleep-view.js?v=2.14.5"></script>
+<script src="js/reminders.js?v=2.14.5"></script>
+<script src="js/planner-data.js?v=2.14.5"></script>
+<script src="js/shop-data.js?v=2.14.5"></script>
+<script src="js/planner-view.js?v=2.14.5"></script>
+<script src="js/shop-view.js?v=2.14.5"></script>
+<script src="js/planner-ki.js?v=2.14.5"></script>
+<script src="js/planner-voice.js?v=2.14.5"></script>
+<script src="js/secret.js?v=2.14.5"></script>
+<script src="js/backup.js?v=2.14.5"></script>
+<script src="js/nav.js?v=2.14.5"></script>
+<script src="js/main.js?v=2.14.5"></script>
 
 </body>
 </html>

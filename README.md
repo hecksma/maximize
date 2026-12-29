@@ -1,7 +1,8 @@
 # Maximize
 
 Persönliche Alltags-App als PWA (Web-App, installierbar auf Android): **Habits** (Tun, Vermeiden, Menge), **Gym** und **Schlaf**.
-Alle Daten bleiben auf dem Gerät (Browser-Speicher). Es gibt keinen Server und kein Konto.
+Alle Daten bleiben auf dem Gerät (Browser-Speicher). Es gibt kein Konto. Einzige Ausnahme, und nur wenn eingerichtet:
+Der Text aus „Aufgaben eingeben“ geht über einen eigenen kleinen Server an Claude, siehe „KI-Spracheingabe“.
 
 ## Aufbau
 
@@ -20,6 +21,7 @@ js/sleep-view.js    Schlaf: Gute-Nacht-Ablauf, Morgenfrage, Notizen/Symptome, St
 js/planner-data.js  Planner: Daten (Aufgaben, Notizen, Labels, Wiederholungen)
 js/planner-view.js  Planner: Anzeige, Aufgaben- und Notiz-Fenster, Checklisten, Suche
 js/planner-voice.js Planner: Aufgaben per Sprache oder als Liste, Erkennung von Datum und Uhrzeit
+js/planner-ki.js    Planner: Verbindung zur KI für die Spracheingabe und ihre Einstellungen
 js/reminders.js     Planner: Erinnerungen (nur Android-App)
 js/shop-data.js     Einkauf: Katalog, Erkennung, Statistik-Daten
 js/shop-view.js     Einkauf: Anzeige
@@ -31,6 +33,7 @@ js/nav.js           Bereiche der unteren Leiste, Zurück-Geste, Eingabefelder
 js/main.js          Start der App
 sw.js               Service Worker (Offline-Betrieb, Updates)
 manifest.json       Name, Farben und Icons für die Installation
+server/worker.js    Server für die KI-Spracheingabe (Cloudflare Worker), gehört nicht zur App selbst
 app/                Android-App (Capacitor), siehe „Android-App"
 ```
 
@@ -48,6 +51,7 @@ und Variablen. Eine neue Datei muss in `index.html` (Skript-Zeile) **und** in `s
 | `maximize-sleep-active` | laufende Nacht (bis du morgens antwortest) |
 | `maximize-planner` | Aufgaben, Notizen, Labels, Einkauf |
 | `maximize-settings` | Einstellungen |
+| `maximize-ki` | Adresse und Kennwort des KI-Servers, nicht in der Sicherung |
 | `maximize-view` | zuletzt geöffneter Bereich |
 | `maximize-schema` | Version des Datenaufbaus (siehe `migrate()` in `main.js`) |
 | `maximize-defekt-…` | Kopie beschädigter Daten (die drei neuesten bleiben erhalten) |
@@ -84,7 +88,7 @@ app/web/native.js        Brücke: Wecker, Bildschirm anlassen, Sicherung speiche
 app/web/app.css          Schriften und Abstand zur Statusleiste
 app/update/              wird erzeugt: Liste aller Dateien mit Prüfsumme, daraus aktualisiert sich die App
 app/android/             Android-Projekt, eigene Teile im Ordner io/github/hecksma/maximize:
-                         GeraetPlugin (Wecker, Bildschirm, Satzpause), PauseService und Glocke (Pausenton),
+                         SprachePlugin (Spracherkennung), GeraetPlugin (Wecker, Bildschirm, Satzpause), PauseService und Glocke (Pausenton),
                          SpeicherPlugin (zweite Datenkopie), UpdatePlugin und WebFassung (Updates)
 ```
 
@@ -115,6 +119,23 @@ Auf dem Handy die Entwickleroptionen freischalten (siebenmal auf die Build-Numme
 
 Nach jeder Änderung an der Web-App Schritt 2 und 3 wiederholen. Die Versionsnummer kommt aus `APP_VERSION`.
 Die Android-App hat einen eigenen Speicher, sie sieht die Daten der Web-App nicht.
+
+## KI-Spracheingabe
+
+`server/worker.js` läuft als Cloudflare Worker. Er nimmt den gesprochenen Text an, fragt Claude (Haiku 5.5) und gibt
+Titel, Datum, Uhrzeit, Wiederholung und „wichtig" zurück. Er speichert nichts. Ist er nicht erreichbar, gelten die festen
+Regeln aus `js/planner-voice.js`. Schlüssel und Kennwort stehen nur bei Cloudflare, nie hier im Repository.
+
+Einmalig einrichten:
+
+1. In der [Claude Console](https://platform.claude.com) Guthaben aufladen und einen API-Schlüssel anlegen. Am besten dort auch ein Ausgabenlimit setzen.
+2. Bei [Cloudflare](https://dash.cloudflare.com) unter „Workers & Pages" einen neuen Worker `maximize-ki` anlegen (Vorlage „Hello World", „Deploy").
+3. „Edit code": alles löschen, den Inhalt von `server/worker.js` einfügen, „Deploy".
+4. Im Worker unter „Settings", „Variables and Secrets" zwei Einträge vom Typ „Secret" anlegen: `ANTHROPIC_API_KEY` mit dem Schlüssel
+   und `KENNWORT` mit einem langen, selbst ausgedachten Kennwort (mindestens 12 Zeichen).
+5. In Maximize: Planner, Einstellungen, „Spracheingabe mit KI". Adresse des Workers und Kennwort eintragen, „Prüfen und speichern".
+
+Ändert sich `server/worker.js`, Schritt 3 wiederholen. Ein anderes Modell geht über eine Variable `MODELL`.
 
 ## Wichtig
 
@@ -195,3 +216,7 @@ oder Trainings-CSV).
 
 ### 2.14.4
 - Sicherungen: Notizen aus dem Geheimbereich und seine Einrichtung stehen gepackt im Feld `planner.extra` statt lesbar in der Datei. Ältere Sicherungen laden unverändert.
+
+### 2.14.5
+- Planner: Die Spracheingabe kann frei gesprochene Sätze mit KI auswerten (Einstellungen, „Spracheingabe mit KI“). Ohne Einrichtung oder ohne Netz gelten die festen Regeln wie bisher.
+- Android-App: Der Knopf „Sprechen“ funktioniert jetzt auch dort. Dafür ist einmal die neue Installationsdatei nötig.

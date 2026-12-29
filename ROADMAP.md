@@ -1,6 +1,6 @@
 # Maximize: Weg zur Android-App
 
-Stand: 29.12.2026, Version 2.14.4.
+Stand: 29.12.2026, Version 2.14.5.
 
 ## Ziel
 
@@ -41,14 +41,14 @@ Bis zum Datenumzug (Etappe 3) bleibt die Web-App die Hauptversion. Die Android-A
 - [x] Zweite Datenkopie in einer Datei der App. Android darf den Browser-Speicher [bei Platzmangel leeren](https://capacitorjs.com/docs/guides/storage), diese Datei nicht.
 - [x] Tägliche Sicherung in `Dokumente/Maximize`. Die Google-Sicherung von Android bleibt aus, damit nichts ungefragt in die Cloud geht. Max entscheidet, ob das so bleibt.
 - [ ] Erstes Selbst-Update auf dem Handy prüfen.
-- [ ] Umzug: in der Web-App „Daten sichern", in der neuen App „Daten wiederherstellen".
+- [x] Umzug (Max, 29.12.2026): in der Web-App „Daten sichern", in der neuen App „Daten wiederherstellen".
 
 **Fertig, wenn** die Zahlen (Gewohnheiten, Trainings, Nächte, Aufgaben, Notizen) in beiden Apps gleich sind. Erst danach die Web-App nicht mehr benutzen, sonst laufen die Daten auseinander.
 
 ### 4. Was nur eine echte App kann
-- [x] **Erinnerungen** für Aufgaben und Notizen. Auf dem Handy noch zu prüfen.
-- [x] **Pausenton im Gym** bei gesperrtem Handy, über einen Dienst, der nur während der Pause läuft. Auf dem Handy mit Musik und Kopfhörern noch zu prüfen.
-- [ ] **Spracheingabe** auf ein Android-Plugin umstellen, zum Beispiel [speech-recognition](https://github.com/capacitor-community/speech-recognition). Die Browser-Erkennung aus 2.13.0 steht in der Hülle voraussichtlich nicht zur Verfügung.
+- [x] **Erinnerungen** für Aufgaben und Notizen. Auf dem Handy geprüft (Max, 29.12.2026).
+- [x] **Pausenton im Gym** bei gesperrtem Handy, über einen Dienst, der nur während der Pause läuft. Auf dem Handy geprüft (Max, 29.12.2026).
+- [x] **Spracheingabe** in der Android-App über einen eigenen Zusatz (`SprachePlugin`) und Auswertung mit KI (`server/worker.js`). Auf dem Handy noch zu prüfen.
 - [ ] **Widgets** für den Startbildschirm. Welche zuerst, ist offen.
 
 ### 5. Danach: neue Funktionen
@@ -57,7 +57,6 @@ Siehe Ideenliste.
 ## Ideenliste
 
 **Von Max gewünscht**
-- Spracheingabe, die frei gesprochene Sätze versteht. Dafür ist eine KI nötig. Vorschlag: ein eigener kleiner Server (Cloudflare Worker) gibt den Text an ein Claude-Modell weiter, die Vorschau bleibt, und offline gelten die heutigen Regeln. Der Schlüssel liegt nur auf dem Server. Der Geheimbereich bleibt außen vor. Kosten entstehen pro Nutzung. Max hat noch nicht entschieden.
 - Einkauf: feine einfarbige Linien-Symbole statt Emojis (rund 160 Stück).
 - Daten auch am PC ansehen. Dafür braucht es Sync mit Konto.
 - Schlaf per Mikrofon verfolgen, später als Experiment.
