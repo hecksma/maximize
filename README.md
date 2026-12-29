@@ -159,3 +159,7 @@ oder Trainings-CSV).
 ### 2.14.0
 - Erste Fassung der Android-App (Ordner `app/`). In der Web-Version ändert sich nichts.
 - Nur in der Android-App: „Gute Nacht" übergibt die Weckzeit an die Uhr-App, auch nach einer Änderung. Übergebene Weckzeiten stehen in `alarms` der laufenden Nacht. Sicherungen landen im Ordner `Dokumente/Maximize`.
+
+### 2.14.1
+- Morgens heißt die Frage jetzt „Um 7:00 aufgestanden?".
+- Nur in der Android-App: Die Frage kommt zur Weckzeit zusätzlich als stumme Benachrichtigung. „Ja" speichert die Nacht, „Andere Zeit" öffnet die Zeitauswahl.

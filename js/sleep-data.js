@@ -106,6 +106,7 @@ function saveSleepActive() {
     if (sleepActive) localStorage.setItem(SLEEP_ACTIVE_KEY, JSON.stringify(sleepActive));
     else localStorage.removeItem(SLEEP_ACTIVE_KEY);
   } catch (e) { /* nicht kritisch */ }
+  if (!sleepActive && window.MaximizeApp) window.MaximizeApp.clearAskAtWake(); // Nacht beendet: nicht mehr fragen
 }
 
 // Wiederherstellen aus einer Sicherung: nichts überschreiben. Nächte mit gleicher ID oder gleicher

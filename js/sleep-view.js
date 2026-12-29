@@ -209,6 +209,8 @@ async function sendAlarm() {
   if (ok) { night.alarms = (night.alarms || []).filter(t => t !== time).concat(time); saveSleepActive(); }
   const el = document.getElementById('alarmHint');
   if (el) el.innerHTML = alarmHintHtml();
+  // Erst nach dem Wecker, damit die Frage nach der Erlaubnis ihn nicht aufhält
+  window.MaximizeApp.askAtWake(night.wake, time);
 }
 // Endet die Nacht vor der Weckzeit, klingelt der Wecker trotzdem noch
 function alarmStillOn(night) {
@@ -224,7 +226,7 @@ function wakeCardHtml() {
   const a = sleepActive;
   const edit = sleepState.askEdit;
   return '<div class="stats-title" style="margin-top:20px;">Guten Morgen</div>'
-    + '<div class="night-card"><p style="margin:0 0 12px;font-size:16px;">Warst du um <b>' + a.time + ' Uhr</b> wach?</p>'
+    + '<div class="night-card"><p style="margin:0 0 12px;font-size:16px;">Um <b>' + a.time + '</b> aufgestanden?</p>'
     + (edit ? '<label class="ne-label" for="wakeTimeInline">Wann bist du aufgewacht?</label><input type="text" readonly id="wakeTimeInline" class="time-input tp" data-tp="time" data-title="Aufgewacht um" value="' + a.time + '" aria-label="Aufwachzeit" /><p class="status error" id="wakeMsgInline" role="alert"></p>'
         + '<div class="end-row"><button type="button" class="btn" data-act="s-wake-back">Zurück</button><button type="button" class="btn" data-act="s-wake-now">Jetzt</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-save">Speichern</button></div>'
       : '<div class="end-row" style="margin-top:6px;"><button type="button" class="btn" data-act="s-wake-no">Nein, andere Zeit</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-yes">Ja</button></div>')
@@ -247,17 +249,33 @@ const wakeSheet = document.getElementById('wakeSheet');
 function maybeAskWake() {
   if (!sleepActive || Date.now() < sleepActive.wake || sleepState.asked || wakeSheet.open) return;
   if (document.querySelector('dialog[open]')) return;
+  openWakeSheet(false);
+}
+// edit = gleich die Auswahl einer anderen Zeit zeigen
+function openWakeSheet(edit) {
   sleepState.asked = true;
   sleepState.askEdit = false;
-  document.getElementById('wakeText').innerHTML = 'Warst du um <b>' + sleepActive.time + ' Uhr</b> wach?';
-  document.getElementById('wakeEdit').hidden = true;
-  document.getElementById('wakeNo').hidden = false;
-  document.getElementById('wakeNow').hidden = true;
-  document.getElementById('wakeYes').textContent = 'Ja';
+  document.getElementById('wakeText').innerHTML = 'Um <b>' + sleepActive.time + '</b> aufgestanden?';
+  showWakeEdit(edit);
   document.getElementById('wakeTime').value = sleepActive.time;
   document.getElementById('wakeMsg').textContent = '';
-  wakeSheet.showModal();
+  if (!wakeSheet.open) wakeSheet.showModal();
   document.getElementById('wakeTitle').focus({ preventScroll: true });
+}
+function showWakeEdit(edit) {
+  document.getElementById('wakeEdit').hidden = !edit;
+  document.getElementById('wakeNow').hidden = !edit;
+  document.getElementById('wakeNo').hidden = edit;
+  document.getElementById('wakeYes').textContent = edit ? 'Speichern' : 'Ja';
+}
+// Antwort aus der Benachrichtigung (nur Android-App). Eine alte Benachrichtigung darf keine neue Nacht beenden.
+function answerWakeNotice(wake, action) {
+  if (!sleepActive || sleepActive.wake !== wake || Date.now() < wake) return;
+  if (action === 'yes') {
+    const msg = saveWake(null);
+    if (msg) { openWakeSheet(true); document.getElementById('wakeMsg').textContent = msg; }
+    else if (wakeSheet.open) wakeSheet.close();
+  } else openWakeSheet(action === 'other');
 }
 
 // Speichert mit der angegebenen Aufstehzeit (null = Weckzeit). Gibt Fehlertext zurück oder ''.
@@ -293,10 +311,7 @@ document.getElementById('wakeNow').addEventListener('click', () => {
   if (msg) document.getElementById('wakeMsg').textContent = msg; else wakeSheet.close();
 });
 document.getElementById('wakeNo').addEventListener('click', () => {
-  document.getElementById('wakeEdit').hidden = false;
-  document.getElementById('wakeNow').hidden = false;
-  document.getElementById('wakeNo').hidden = true;
-  document.getElementById('wakeYes').textContent = 'Speichern';
+  showWakeEdit(true);
 });
 wakeSheet.addEventListener('click', (e) => { if (e.target === wakeSheet) wakeSheet.close(); });
 

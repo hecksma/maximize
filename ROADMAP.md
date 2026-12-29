@@ -1,6 +1,6 @@
 # Maximize: Weg zur Android-App
 
-Stand: 29.12.2026, Version 2.14.0.
+Stand: 29.12.2026, Version 2.14.1.
 
 ## Ziel
 
@@ -23,15 +23,16 @@ Bis zum Datenumzug (Etappe 3) bleibt die Web-App die Hauptversion. Die Android-A
 - [x] Service Worker und „Nach Update suchen" sind in der App aus.
 - [x] Zurück-Geste, Statusleiste und untere Leiste angebunden.
 - [x] App-Icon (Doppelpfeil).
-- [ ] Per USB auf dem Handy installieren und alle vier Bereiche durchgehen.
+- [x] Auf dem Handy installiert und von Max getestet.
 
 **Fertig, wenn** alle vier Bereiche auf dem Handy wie bisher funktionieren.
 
 ### 2. Wecker im Schlaf-Bereich testen
 „Gute Nacht" stellt die Weckzeit als einmaligen Wecker in der Uhr-App des Handys.
 - [x] Übergabe an die Uhr-App, auch wenn die Weckzeit nachträglich geändert wird.
-- [ ] Auf dem Handy prüfen: Steht der Wecker in der Uhr-App? Klingelt er bei gesperrtem Handy? Bleibt Maximize dabei im Vordergrund?
-- [ ] Entscheiden, ob das reicht. Grenze: Android lässt die App den Wecker nicht zuverlässig wieder löschen, einen alten schaltet Max in der Uhr-App selbst aus. Ein eigener Wecker in Maximize wäre die größere Lösung.
+- [x] Auf dem Handy getestet, der Wecker funktioniert.
+- [x] Entschieden (Max, 29.12.2026): Der Wecker bleibt in der Uhr-App. Weil sie nicht meldet, wann er ausgeschaltet wird, fragt Maximize zur Weckzeit „Um 7:00 aufgestanden?" und Max bestätigt mit einem Tipp. Einen alten Wecker schaltet Max in der Uhr-App selbst aus. Ein eigener Wecker in Maximize bleibt eine spätere Möglichkeit.
+- [ ] Benachrichtigung auf dem Handy prüfen.
 
 **Fertig, wenn** der Wecker mehrere Nächte zuverlässig war. In dieser Zeit zur Sicherheit einen zweiten Wecker von Hand stellen.
 

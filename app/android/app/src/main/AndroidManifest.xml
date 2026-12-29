@@ -40,6 +40,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- Damit „Um 7:00 aufgestanden?" pünktlich kommt, auch wenn das Handy schläft -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Nur für Android 10 und älter: Sicherung in den Ordner "Dokumente" schreiben -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
