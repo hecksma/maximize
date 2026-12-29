@@ -237,3 +237,11 @@ oder Trainings-CSV).
 
 ### 2.14.9
 - Ruhigeres Aussehen in Hell und Dunkel: Listen liegen auf einer gemeinsamen Fläche mit feinen Linien, fast alle Rahmen sind weg, Schrift und Umschalter sind leichter. An Daten und Bedienung ändert sich nichts.
+
+### 2.14.10
+- Ganze App an den gemeinsamen App-Standard angeglichen: größere Schrift und Tippflächen, mehr Abstand zum Rand, einheitliche Ecken und Farbnamen. Die Farben bleiben.
+- Fenster kommen von unten und schließen auch mit einem Tipp daneben. Bei ungespeicherten Änderungen fragt die App vorher nach.
+- Löschen in Checklisten, Routinen und Trainings braucht jetzt überall zwei Tipps, außer bei leeren Einträgen.
+- Leere Seiten haben eine Schaltfläche für den ersten Schritt.
+- Einstellungen: Abschnitt „Daten“ mit „Sichern“ und „Laden“, mit Hinweis, dass die Datei nicht verschlüsselt ist. Ältere Sicherungen laden unverändert.
+- Der Verlauf rund um das Eingabefeld unten (Habits, Planner) ist weg. Das Feld schwebt jetzt wie die Leiste darunter.

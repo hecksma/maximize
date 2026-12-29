@@ -32,7 +32,7 @@ function renderWorkout(w, names) {
   w.entries.forEach((en, ei) => en.sets.forEach((st, si) => { if (prs.has(w.id + '|' + ei + '|' + si)) prCount++; }));
   return '<details class="stat-habit">'
     + '<summary><span class="log-summary-text"><span class="log-title">' + escapeHtml(w.name) + '</span>'
-    + '<span class="log-sub">' + workoutDateText(w) + ', ' + mins + w.entries.length + ' Übungen'
+    + '<span class="log-sub">' + workoutDateText(w) + ', ' + mins + plural(w.entries.length, 'Übung', 'Übungen')
     + (prCount ? ' · <span class="pr-mark">' + trophy(13) + ' ' + prCount + (prCount === 1 ? ' Rekord' : ' Rekorde') + '</span>' : '') + '</span></span>'
     + '<span class="chevron" aria-hidden="true"></span></summary>'
     + '<div class="sh-body">' + w.entries.map((en, ei) =>
@@ -71,7 +71,7 @@ function lastDone(routineId) {
 
 const PENCIL_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 
-// Alle Sessions einer Übung, neueste zuerst: { date, name, sets, top, topReps } (top = schwerster Satz in kg)
+// Alle Trainings einer Übung, neueste zuerst: { date, name, sets, top, topReps } (top = schwerster Satz in kg)
 function exerciseSessions(exId) {
   const out = [];
   for (let i = gym.workouts.length - 1; i >= 0; i--) {
@@ -107,16 +107,17 @@ function renderGym() {
   const sorted = gym.workouts.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
   if (sorted.length) {
     const first = parseDate(sorted[sorted.length - 1].date.slice(0, 10));
-    sub.textContent = sorted.length + ' Trainings seit ' + first.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+    sub.textContent = plural(sorted.length, 'Training', 'Trainings') + ' seit ' + first.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
   } else {
-    sub.textContent = 'Noch keine Trainings.';
+    sub.textContent = 'Bereit für dein erstes Training?';
   }
 
   let html = runBannerHtml();
   if (!gym.workouts.length && !gym.routines.length && !gym.exercises.length) {
-    html += '<div class="empty-state" style="padding:28px 10px 8px;"><div class="big">Noch keine Trainingsdaten</div>'
-      + 'Du kannst Routinen und Übungen selbst anlegen oder deinen bisherigen Verlauf aus einer CSV-Datei übernehmen.'
-      + '<div class="more-row"><button type="button" class="btn" data-act="import">Trainingsdaten importieren</button></div></div>';
+    el.innerHTML = html + emptyHtml('Noch keine Trainings.', 'routine', 'Erste Routine anlegen')
+      + '<div class="first-more"><button type="button" class="btn" data-act="start-empty"' + (active ? ' disabled' : '') + '>Leeres Training starten</button>'
+      + '<button type="button" class="btn" data-act="import">Trainingsdaten importieren</button></div>';
+    return;
   }
 
   html += '<div class="stats-title" style="margin-top:20px;">Routinen</div>';
@@ -124,7 +125,7 @@ function renderGym() {
     const done = lastDone(r.id);
     return '<div class="routine-card"><div class="routine-head"><p class="routine-name">' + escapeHtml(r.name) + '</p>'
       + '<button type="button" class="icon-btn small" data-act="edit-routine" data-id="' + r.id + '" aria-label="Routine ' + escapeHtml(r.name) + ' bearbeiten">' + PENCIL_ICON + '</button></div>'
-      + '<p class="routine-sub">' + r.items.length + ' Übungen: ' + escapeHtml(r.items.map(it => names.get(it.exerciseId) || 'Übung').join(', ')) + '</p>'
+      + '<p class="routine-sub">' + plural(r.items.length, 'Übung', 'Übungen') + ': ' + escapeHtml(r.items.map(it => names.get(it.exerciseId) || 'Übung').join(', ')) + '</p>'
       + '<p class="routine-last">' + (done ? 'Zuletzt: ' + workoutDateText(done) : 'Noch nicht trainiert') + '</p>'
       + '<div class="start-row"><button type="button" class="btn primary" data-act="start" data-id="' + r.id + '"' + (active ? ' disabled' : '') + '>Starten</button></div></div>';
   }).join('');
@@ -166,7 +167,7 @@ function exercisesListHtml() {
   const q = (gymState.exFilter || '').trim().toLowerCase();
   const g = gymState.exGroup;
   const list = gym.exercises.filter(e => e.name.toLowerCase().includes(q) && (!g || e.group === g)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  if (!list.length) return '<p class="hint">' + (gym.exercises.length ? 'Nichts gefunden.' : 'Noch keine Übungen. Lege deine erste an.') + '</p>';
+  if (!list.length) return '<p class="hint">Nichts gefunden.</p>';
   return list.map(e => {
     const last = exerciseSessions(e.id)[0];
     return '<button type="button" class="ex-row" data-act="open-ex" data-id="' + e.id + '"><span><span class="ex-name">' + escapeHtml(e.name) + '</span>'
@@ -175,7 +176,8 @@ function exercisesListHtml() {
 }
 
 function renderExercisesPage(el) {
-  document.getElementById('gymSubtitle').textContent = gym.exercises.length + ' Übungen';
+  document.getElementById('gymSubtitle').textContent = gym.exercises.length ? plural(gym.exercises.length, 'Übung', 'Übungen') : 'Deine Übungen';
+  if (!gym.exercises.length) { el.innerHTML = emptyHtml('Noch keine Übungen.', 'exercise', 'Erste Übung anlegen'); return; }
   el.innerHTML = '<div class="stats-title" style="margin-top:20px;">Übungen</div>'
     + '<div class="action-row" style="margin-top:0;"><button type="button" class="tool-btn" data-act="new-ex">+ Neue Übung</button></div>'
     + '<input type="search" id="exFilter" class="text-input" placeholder="Übung suchen" aria-label="Übung suchen" value="' + escapeHtml(gymState.exFilter || '') + '" style="margin:0 0 6px;" />'
@@ -185,10 +187,15 @@ function renderExercisesPage(el) {
     + '<div id="exList">' + exercisesListHtml() + '</div>';
 }
 
-// Liniendiagramm. points: Sessions (älteste zuerst) mit { date, name, top, topReps }.
+// Breite der Liniendiagramme in echten Pixeln: So ist die Schrift darin überall 11 px groß und schrumpft auf kleinen Handys nicht mit
+const chartWidth = () => Math.max(260, Math.min(560, document.documentElement.clientWidth) - 32);
+// Nur so viele Beschriftungen, wie nebeneinander passen: jede wievielte?
+const labelEvery = (n, room, each) => Math.max(1, Math.ceil(each * (n - 1) / room));
+
+// Liniendiagramm. points: Trainings (älteste zuerst) mit { date, name, top, topReps }.
 // Antippen oder Darüberwischen zeigt den genauen Wert (siehe Block "Diagramm antippen" unten).
 function chartSvg(points) {
-  const W = 320, H = 118, L = 34, R = 10, T = 10, B = 26;
+  const W = chartWidth(), H = 124, L = 38, R = 18, T = 10, B = 26;
   const vals = points.map(p => p.top);
   const min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
   const lo = min === max ? min - 1 : min, hi = min === max ? max + 1 : max;
@@ -196,23 +203,23 @@ function chartSvg(points) {
   const x = i => n === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1);
   const y = v => T + (hi - v) * (H - T - B) / (hi - lo);
   const pts = points.map((p, i) => x(i).toFixed(1) + ',' + y(p.top).toFixed(1)).join(' ');
-  // Beschriftung der Achse: Datum (Tag.Monat.) unter jedem 1., 2. oder 3. Punkt, je nach Anzahl,
+  // Beschriftung der Achse: Datum (Tag.Monat.) unter jedem 1., 2. oder 3. Punkt, je nach Platz,
   // vom neuesten Punkt aus gezählt, damit nichts übereinanderliegt
-  const every = n <= 6 ? 1 : n <= 9 ? 2 : 3;
+  const every = labelEvery(n, W - L - R, 38);
   const labels = points.map((p, i) => {
     if ((n - 1 - i) % every !== 0) return '';
     const d = parseDate(p.date.slice(0, 10));
-    return '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" fill="var(--ink-dim)" font-size="9.5" text-anchor="middle">' + d.getDate() + '.' + (d.getMonth() + 1) + '.</text>';
+    return '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" fill="var(--muted)" font-size="11" text-anchor="middle">' + d.getDate() + '.' + (d.getMonth() + 1) + '.</text>';
   }).join('');
-  return '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Schwerster Satz der letzten Sessions in kg. Antippen zeigt Werte.">'
-    + '<text x="0" y="' + (T + 4) + '" fill="var(--ink-dim)" font-size="10">' + numText(hi) + '</text>'
-    + '<text x="0" y="' + (H - B + 4) + '" fill="var(--ink-dim)" font-size="10">' + numText(lo) + '</text>'
-    + '<line x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '" stroke="var(--border)"/>'
+  return '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Schwerster Satz der letzten Trainings in kg. Antippen zeigt Werte.">'
+    + '<text x="0" y="' + (T + 4) + '" fill="var(--muted)" font-size="11">' + numText(hi) + '</text>'
+    + '<text x="0" y="' + (H - B + 4) + '" fill="var(--muted)" font-size="11">' + numText(lo) + '</text>'
+    + '<line x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '" stroke="var(--line)"/>'
     + labels
-    + '<polyline points="' + pts + '" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+    + '<polyline points="' + pts + '" fill="none" stroke="var(--done)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
     + points.map((p, i) => {
       const tip = shortDate(p.date) + ' · ' + p.name + ' · ' + numText(p.top) + ' kg' + (p.topReps !== null ? ' × ' + p.topReps : '');
-      return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.top).toFixed(1) + '" r="' + (p.pr ? 4.5 : 3) + '" fill="' + (p.pr ? 'var(--gold)' : 'var(--amber)') + '" data-tip="' + escapeHtml((p.pr ? 'Rekord · ' : '') + tip) + '"/>';
+      return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.top).toFixed(1) + '" r="' + (p.pr ? 4.5 : 3) + '" fill="' + (p.pr ? 'var(--gold)' : 'var(--done)') + '" data-tip="' + escapeHtml((p.pr ? 'Rekord · ' : '') + tip) + '"/>';
     }).join('')
     + '</svg>';
 }
@@ -224,7 +231,7 @@ let scrubbing = null;
 
 function selectChartPoint(svg, clientX, clientY) {
   const rect = svg.getBoundingClientRect();
-  const k = rect.width / 320; // das Diagramm ist skaliert: viewBox-Breite 320
+  const k = rect.width / svg.viewBox.baseVal.width; // nach dem Drehen des Handys ist das Diagramm skaliert
   let best = null, bestDx = Infinity, bestDy = Infinity;
   // Erst nach der Spalte (links/rechts), bei mehreren Linien an derselben Stelle nach der Höhe
   svg.querySelectorAll('circle[data-tip]').forEach(c => {
@@ -267,7 +274,7 @@ function openExercise(id) {
 function renderExerciseDetail(el) {
   const ex = exById(gymState.exId);
   const sessions = exerciseSessions(ex.id);
-  document.getElementById('gymSubtitle').textContent = sessions.length + ' Sessions';
+  document.getElementById('gymSubtitle').textContent = plural(sessions.length, 'Training', 'Trainings');
   const tops = sessions.filter(s => s.top !== null);
   const best = tops.length ? tops.reduce((a, b) => (b.top > a.top ? b : a)) : null;
   // Aktueller Rekord (letzte 6 Monate) und bestes geschätztes 1RM aus allen Sätzen dieser Übung
@@ -296,7 +303,7 @@ function renderExerciseDetail(el) {
     html += '<div class="stats-title">Verlauf (schwerster Satz)</div><p class="stats-note" style="margin:-6px 2px 8px;">Tippe auf das Diagramm, um die Werte zu sehen.</p>' + chartSvg(tops.slice(0, 12).reverse());
   }
   if (sessions.length) {
-    html += '<div class="stats-title">Letzte Sessions</div>' + sessions.slice(0, gymState.exShown || 10).map(s =>
+    html += '<div class="stats-title">Letzte Trainings</div>' + sessions.slice(0, gymState.exShown || 10).map(s =>
       '<div class="wk-ex"><div class="log-ex-name">' + shortDate(s.date) + '</div><div class="set-chips">'
       + s.sets.map(st => '<span class="set-chip">' + setText(st) + '</span>').join('') + '</div></div>').join('');
     if (sessions.length > (gymState.exShown || 10)) {
@@ -370,9 +377,9 @@ function gymCalendarHtml(byDay, today) {
 }
 
 // Balken: Trainings pro Woche. Gleiche Optik wie die Balken bei den Habits.
-function weekBarsHtml(items) {
+function weekBarsHtml(items, label) {
   const max = Math.max(1, ...items.map(i => i.count));
-  return '<div class="chart" role="img" aria-label="Trainings pro Woche">' + items.map(it => {
+  return '<div class="chart many" role="img" aria-label="' + label + '">' + items.map(it => {
     const tip = it.tip ? ' data-tip="' + escapeHtml(it.tip) + '" tabindex="0" role="button" aria-label="' + escapeHtml(it.tip) + '"' : '';
     return '<div class="bar-col' + (it.count ? '' : ' empty') + '"' + tip + '>'
       + '<span class="bar-val">' + it.count + '</span>'
@@ -384,15 +391,15 @@ function weekBarsHtml(items) {
 function renderGymStats(el) {
   const sub = document.getElementById('gymSubtitle');
   if (!gym.workouts.length) {
-    sub.textContent = 'Noch keine Trainings.';
-    el.innerHTML = '<div class="empty-state"><div class="big">Noch keine Statistik</div>Sobald du ein Training beendet hast, siehst du hier deinen Kalender und deine Zahlen.</div>';
+    sub.textContent = 'Deine Trainings in Zahlen';
+    el.innerHTML = emptyHtml('Nach deinem ersten Training siehst du hier deine Zahlen.', 'train', 'Zum Training');
     return;
   }
   const today = todayStr();
   const todayD = parseDate(today);
   const byDay = workoutsByDay();
   const days = Object.keys(byDay);
-  sub.textContent = gym.workouts.length + ' Trainings an ' + days.length + ' Tagen';
+  sub.textContent = 'Seit ' + parseDate(days.slice().sort()[0]).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
 
   // Wochen (Montag als Start), in denen trainiert wurde
   const weeks = new Set(days.map(k => fmt(weekStart(parseDate(k)))));
@@ -430,13 +437,13 @@ function renderGymStats(el) {
 
   el.innerHTML = '<div class="stats-title" style="margin-top:20px;">Kalender</div>' + gymCalendarHtml(byDay, today)
     + '<div class="stats-title">Zahlen</div><div class="stat-grid">'
-    + '<div class="stat-card"><div class="stat-value">' + gym.workouts.length + '</div><div class="stat-label">Trainings gesamt</div></div>'
+    + '<div class="stat-card"><div class="stat-value">' + gym.workouts.length + '</div><div class="stat-label">Trainings gesamt</div><div class="stat-sub">an ' + plural(days.length, 'Tag', 'Tagen') + '</div></div>'
     + '<div class="stat-card"><div class="stat-value">' + thisMonth + '</div><div class="stat-label">Tage diesen Monat</div></div>'
-    + '<div class="stat-card"><div class="stat-value">' + nf.format(Math.round(avg * 10) / 10) + '</div><div class="stat-label">Ø pro Woche</div><div class="stat-sub">letzte ' + weeksSince + ' Wochen</div></div>'
+    + '<div class="stat-card"><div class="stat-value">' + nf.format(Math.round(avg * 10) / 10) + '</div><div class="stat-label">Ø pro Woche</div><div class="stat-sub">' + (weeksSince === 1 ? 'diese Woche' : 'letzte ' + weeksSince + ' Wochen') + '</div></div>'
     + '<div class="stat-card"><div class="stat-value">' + streak + '</div><div class="stat-label">Wochen in Folge</div><div class="stat-sub">mit mindestens 1 Training</div></div>'
     + '</div>'
     + recordsHtml(todayD)
-    + '<div class="stats-title">Trainingstage pro Woche</div>' + weekBarsHtml(items)
+    + '<div class="stats-title">Trainingstage pro Woche</div>' + weekBarsHtml(items, 'Trainingstage pro Woche')
     + '<div class="stats-title">Sätze pro Muskelgruppe</div><p class="stats-note" style="margin:-6px 2px 8px;">Letzte 30 Tage</p>'
     + (groups.length ? groups.map(g => '<div class="grp-row"><span>' + escapeHtml(g) + '</span><span class="grp-bar"><span style="width:' + Math.max(Math.round(100 * perGroup[g] / gmax), 3) + '%"></span></span><span class="grp-num">' + perGroup[g] + '</span></div>').join('')
         : '<p class="hint">In den letzten 30 Tagen war kein Training.</p>');
@@ -466,7 +473,7 @@ function recordsHtml(todayD) {
     + '<button type="button" data-act="pr-mode" data-m="all" aria-pressed="' + (mode === 'all') + '">Gesamt</button>'
     + '<button type="button" data-act="pr-mode" data-m="cur" aria-pressed="' + (mode === 'cur') + '">Aktuell (6 Monate)</button></div>'
     + '<p class="stats-note" style="margin:6px 2px 8px;">' + (mode === 'all' ? 'Sätze, die alles schlagen, was du je bei der Übung geschafft hast.' : 'Sätze, die alles aus den 6 Monaten davor schlagen. Gesamt-Rekorde zählen mit.') + '</p>'
-    + weekBarsHtml(months)
+    + weekBarsHtml(months, 'Rekorde pro Monat')
     + (latest.length ? '<div class="pr-list">' + latest.map(r =>
         '<div class="pr-row"><span class="pr-name">' + (r.level === 'all' ? '<span class="pr-mark">' : '<span class="pr-cur">') + trophy(14) + '</span> ' + escapeHtml(names.get(r.exId) || 'Übung')
         + '<span class="pr-kind">' + kindsLabel(r.kinds) + '</span></span>'

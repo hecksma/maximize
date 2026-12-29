@@ -148,7 +148,7 @@ function renderActive(el) {
       + '<button type="button" class="tool-btn" data-act="del-set" data-ex="' + i + '"' + (en.sets.length < 2 ? ' disabled' : '') + '>− Satz</button></div></div>';
   });
   html += '<div class="action-row"><button type="button" class="tool-btn" data-act="add-ex">+ Übung hinzufügen</button></div>'
-    + '<div class="end-row"><button type="button" class="btn danger" data-act="discard">Verwerfen</button><span class="spacer"></span>'
+    + '<div class="end-row"><button type="button" class="btn danger" data-act="discard">Verwerfen</button>'
     + '<button type="button" class="btn primary" data-act="finish">Training beenden</button></div>';
   el.innerHTML = html;
 }
@@ -370,7 +370,6 @@ function sameItems(a, b) {
 
 document.getElementById('updNo').addEventListener('click', () => { document.getElementById('updSheet').close(); finishWorkout(false); });
 document.getElementById('updYes').addEventListener('click', () => { document.getElementById('updSheet').close(); finishWorkout(true); });
-document.getElementById('updSheet').addEventListener('click', (e) => { if (e.target.id === 'updSheet') e.target.close(); });
 
 // Tageszeit für den Namen im Verlauf (nach dem Start des Trainings)
 function partOfDay(hour) {
@@ -401,7 +400,7 @@ function finishWorkout(updateRoutine) {
   }
   if (!saveGym()) {
     gym = JSON.parse(before);
-    alert('Der Speicher ist voll. Das Training bleibt offen, bitte sichere erst deine Daten.');
+    showToast('<b>Der Speicher ist voll.</b><br />Das Training bleibt offen. Sichere erst deine Daten.', 8000);
     return;
   }
   // Zusammenfassung der Rekorde, bevor das Training zurückgesetzt wird
@@ -471,9 +470,12 @@ document.getElementById('gymContent').addEventListener('click', (e) => {
     entry.sets.push({ kg: '', reps: '', pk: prev ? (prev.kg || prev.pk) : '', pr: prev ? (prev.reps || prev.pr) : '', rec: '', rk: '', done: false });
     saveActive(); renderGym();
   }
-  else if (act === 'del-set' && entry && entry.sets.length > 1) { entry.sets.pop(); saveActive(); renderGym(); }
+  else if (act === 'del-set' && entry && entry.sets.length > 1) {
+    const st = entry.sets[entry.sets.length - 1];
+    if ((st.done || st.kg || st.reps) && !twoStep(b, 'Wirklich entfernen?')) return; // eine leere Zeile verschwindet sofort
+    entry.sets.pop(); saveActive(); renderGym(); }
   else if (act === 'rm-ex' && entry) {
-    if (entry.sets.some(s => s.done) && !twoStep(b, 'Entfernen?')) return;
+    if (!twoStep(b, 'Entfernen?')) return;
     active.entries.splice(ei, 1); saveActive(); renderGym();
   }
   else if (act === 'add-ex') openPick();
@@ -486,9 +488,8 @@ document.getElementById('gymContent').addEventListener('click', (e) => {
     // Hast du gegenüber der Routine Übungen oder Satzzahlen geändert? Dann nachfragen.
     const r = active.routineId && gym.routines.find(x => x.id === active.routineId);
     if (r && !sameItems(r.items, workoutItems())) {
-      document.getElementById('updText').textContent = 'Du hast Übungen oder Satzzahlen gegenüber der Routine "' + r.name + '" geändert. Soll die Routine künftig so aussehen?';
+      document.getElementById('updText').textContent = 'Du hast Übungen oder Satzzahlen gegenüber der Routine „' + r.name + '“ geändert. Soll die Routine künftig so aussehen?';
       document.getElementById('updSheet').showModal();
-      document.getElementById('updTitle').focus({ preventScroll: true });
       return;
     }
     finishWorkout(false);
@@ -579,13 +580,11 @@ function openExSheet(id, after) {
   document.getElementById('exMsg').textContent = '';
   showExRest();
   exSheet.showModal();
-  document.getElementById('exTitle').focus({ preventScroll: true });
 }
 
 document.getElementById('exRestMinus').addEventListener('click', () => { exCtx.rest = Math.max(15, exCtx.rest - 15); showExRest(); });
 document.getElementById('exRestPlus').addEventListener('click', () => { exCtx.rest = Math.min(600, exCtx.rest + 15); showExRest(); });
 document.getElementById('exCancel').addEventListener('click', () => exSheet.close());
-exSheet.addEventListener('click', (e) => { if (e.target === exSheet) exSheet.close(); });
 
 document.getElementById('exForm').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -620,7 +619,7 @@ function renderPick() {
   const list = gym.exercises.filter(e => e.name.toLowerCase().includes(q) && (!pickGroup || e.group === pickGroup)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   document.getElementById('pickList').innerHTML = list.length
     ? list.map(e => '<button type="button" class="ex-row" data-id="' + e.id + '"><span><span class="ex-name">' + escapeHtml(e.name) + '</span>' + (e.group ? '<span class="log-sub">' + e.group + '</span>' : '') + '</span></button>').join('')
-    : '<p class="hint">Nichts gefunden. Mit "Neue Übung" legst du sie an.</p>';
+    : '<p class="hint">Nichts gefunden. Mit „Neue Übung“ legst du sie an.</p>';
 }
 
 let pickCb = null;
@@ -630,7 +629,6 @@ function openPick(cb) {
   pickGroup = '';
   renderPick();
   pickSheet.showModal();
-  document.getElementById('pickTitle').focus({ preventScroll: true });
 }
 
 function addToWorkout(exId) {
@@ -654,7 +652,6 @@ document.getElementById('pickList').addEventListener('click', (e) => {
 });
 document.getElementById('pickNew').addEventListener('click', () => { pickSheet.close(); openExSheet(null, pickCb); });
 document.getElementById('pickCancel').addEventListener('click', () => pickSheet.close());
-pickSheet.addEventListener('click', (e) => { if (e.target === pickSheet) pickSheet.close(); });
 
 // ---- Ziehen zum Sortieren ----
 //
@@ -771,7 +768,6 @@ function openRoutineSheet(id) {
   del.hidden = !r;
   renderRoutineItems();
   routineSheet.showModal();
-  document.getElementById('routineTitle').focus({ preventScroll: true });
 }
 
 document.getElementById('routineItems').addEventListener('click', (e) => {
@@ -780,7 +776,7 @@ document.getElementById('routineItems').addEventListener('click', (e) => {
   const i = Number(b.dataset.i), items = rCtx.items, a = b.dataset.r;
   if (a === 'minus') items[i].sets = Math.max(1, items[i].sets - 1);
   else if (a === 'plus') items[i].sets = Math.min(20, items[i].sets + 1);
-  else if (a === 'rm') items.splice(i, 1);
+  else if (a === 'rm') { if (!twoStep(b, 'Entfernen?')) return; items.splice(i, 1); }
   renderRoutineItems();
 });
 
@@ -799,7 +795,6 @@ document.getElementById('routineDelete').addEventListener('click', (e) => {
 });
 
 document.getElementById('routineCancel').addEventListener('click', () => routineSheet.close());
-routineSheet.addEventListener('click', (e) => { if (e.target === routineSheet) routineSheet.close(); });
 
 document.getElementById('routineForm').addEventListener('submit', (e) => {
   e.preventDefault();

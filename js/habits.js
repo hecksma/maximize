@@ -373,8 +373,8 @@ function render() {
   if (habitsTab === 'stats') { renderStats(); return; }
 
   if (habits.length === 0) {
-    subtitleEl.textContent = 'Lege unten deine erste Gewohnheit an.';
-    contentEl.innerHTML = '<div class="empty-state"><div class="big">Noch keine Gewohnheiten</div>Füge unten deine erste hinzu.</div>';
+    subtitleEl.textContent = 'Kleine Schritte, jeden Tag.';
+    contentEl.innerHTML = emptyHtml('Noch keine Gewohnheiten.', 'habit', 'Erste Gewohnheit anlegen');
     return;
   }
 
@@ -522,8 +522,6 @@ function openSheet(id) {
   sheetMsg.textContent = '';
   renderSheet();
   sheetEl.showModal();
-  // Fokus auf die Überschrift, nicht aufs Namensfeld: so öffnet sich keine Tastatur
-  document.getElementById('sheetTitle').focus({ preventScroll: true });
 }
 
 function renderSheet() {
@@ -648,8 +646,6 @@ deleteBtn.addEventListener('click', () => {
 
 document.getElementById('cancelBtn').addEventListener('click', closeSheet);
 
-// Klick auf den abgedunkelten Hintergrund schließt das Fenster
-sheetEl.addEventListener('click', (e) => { if (e.target === sheetEl) closeSheet(); });
 sheetEl.addEventListener('close', () => { sheet = null; });
 
 sheetForm.addEventListener('submit', (e) => {
@@ -712,10 +708,8 @@ function openAmountSheet(id, date) {
   amountInput.value = v ? numFmt.format(v) : '';
   amountMsg.textContent = '';
   amountSheetEl.showModal();
-  document.getElementById('amountTitle').focus({ preventScroll: true });
 }
 document.getElementById('amountCancel').addEventListener('click', () => amountSheetEl.close());
-amountSheetEl.addEventListener('click', (e) => { if (e.target === amountSheetEl) amountSheetEl.close(); });
 document.getElementById('amountForm').addEventListener('submit', (e) => {
   e.preventDefault();
   if (!amountCtx) return;

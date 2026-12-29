@@ -12,7 +12,7 @@
 const STORAGE_KEY = 'maximize-habits';
 // Versionsnummer der App. Sie erscheint unten in den Einstellungen, damit du siehst,
 // ob ein Update angekommen ist. Bei jeder Veröffentlichung hier und in sw.js erhöhen.
-const APP_VERSION = '2.14.9';
+const APP_VERSION = '2.14.10';
 // Aufbau der gespeicherten Daten. Ändert sich der Aufbau einmal, erhöhst du diese Zahl
 // und schreibst in migrate() (siehe main.js), wie alte Daten umgewandelt werden.
 const SCHEMA_VERSION = 3;
@@ -85,6 +85,16 @@ function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// "1 Übung", "3 Übungen"
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+// Leere Seite: ein kurzer Satz und die Schaltfläche für den ersten Schritt.
+// go nennt den Schritt, die Liste dazu steht in nav.js (FIRST_STEPS).
+function emptyHtml(text, go, label) {
+  return '<div class="empty-state"><p class="big">' + text + '</p>'
+    + (go ? '<button type="button" class="btn primary" data-go="' + go + '">' + label + '</button>' : '') + '</div>';
+}
+
 // ======================================================================
 // Kleine Infoblase für Diagramme: Antippen eines Balkens oder Punkts zeigt den genauen Wert
 // ======================================================================
@@ -142,8 +152,10 @@ window.addEventListener('scroll', hideTip, { passive: true });
 function twoStep(btn, confirmLabel) {
   if (btn.dataset.armed === '1') { disarm(btn); return true; }
   btn.dataset.armed = '1';
-  btn.dataset.label = btn.textContent;
+  btn._label = btn.innerHTML; // als HTML, damit auch Symbole zurückkommen
+  btn._aria = btn.getAttribute('aria-label');
   btn.textContent = confirmLabel;
+  btn.removeAttribute('aria-label'); // sonst läse der Bildschirmleser die Frage nicht vor
   btn.classList.add('confirm');
   btn._armTimer = setTimeout(() => disarm(btn), 4000);
   return false;
@@ -153,7 +165,8 @@ function disarm(btn) {
   if (btn.dataset.armed !== '1') return;
   clearTimeout(btn._armTimer);
   btn.dataset.armed = '';
-  btn.textContent = btn.dataset.label;
+  btn.innerHTML = btn._label;
+  if (btn._aria !== null) btn.setAttribute('aria-label', btn._aria);
   btn.classList.remove('confirm');
 }
 

@@ -91,7 +91,7 @@ async function exportData() {
   settings.lastBackup = todayStr();
   saveSettings();
   updateBackupInfo();
-  setStatus('Sicherung gespeichert (' + habits.length + ' Gewohnheiten, ' + gym.workouts.length + ' Trainings, ' + sleep.nights.length + ' Nächte, ' + planner.tasks.length + ' Aufgaben, ' + planner.notes.filter(n => !n.secret).length + ' Notizen).' + where, false);
+  setStatus('Gesichert: ' + plural(habits.length, 'Gewohnheit', 'Gewohnheiten') + ', ' + plural(gym.workouts.length, 'Training', 'Trainings') + ', ' + plural(sleep.nights.length, 'Nacht', 'Nächte') + ', ' + plural(planner.tasks.length, 'Aufgabe', 'Aufgaben') + ', ' + plural(planner.notes.filter(n => !n.secret).length, 'Notiz', 'Notizen') + '.' + where + ' Die Datei ist nicht verschlüsselt.', false);
 }
 
 // Prüft, ob ein Eintrag aus einer Datei (oder dem Speicher) wie eine echte Gewohnheit aussieht.
@@ -200,7 +200,7 @@ async function importData(file) {
       if (isTheme(data.settings.theme)) setTheme(data.settings.theme);
       saveSettings(); renderSettings(); render();
     }
-    setStatus('Wiederhergestellt: ' + added + ' Habits neu, ' + (valid.length - added) + ' zusammengeführt'
+    setStatus('Geladen: ' + added + ' Gewohnheiten neu, ' + (valid.length - added) + ' zusammengeführt'
       + (skipped ? ', ' + skipped + ' übersprungen' : '') + '.' + gymText + sleepText + plannerText, false);
   } catch (e) {
     setStatus('Diese Datei ist keine gültige Sicherung von Maximize.', true);

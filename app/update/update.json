@@ -1,11 +1,11 @@
 {
- "version": "2.14.9",
+ "version": "2.14.10",
  "android": 1,
  "files": [
   {
    "to": "index.html",
    "from": "app/update/index.html",
-   "sha256": "8d06ca90f3350fd9348027314d9403de91168569eaf1c355f1f83081f6d9d5f5"
+   "sha256": "744cdbd37d69f156a2797c1c189327862fccdede8866312b4ddec1875dcc22f9"
   },
   {
    "to": "native.js",
@@ -20,17 +20,17 @@
   {
    "to": "css/style.css",
    "from": "css/style.css",
-   "sha256": "8ca602f3a368d398558fcb6927f7ff4d44eabd973e95be5e6583003cb73e2ee7"
+   "sha256": "f121254347238e4ec9b11ec98a62502183f4fa3ca48f4c8f792e3bf9c97489c8"
   },
   {
    "to": "js/backup.js",
    "from": "js/backup.js",
-   "sha256": "39a62022da28c8404501f7db4cbcb1473f9095b76df0440ff110f0bfc8503167"
+   "sha256": "7ff1bcfba9f532d81e77ffa6d22dd469f79c87a60224b1f0fcda95653f1e6b12"
   },
   {
    "to": "js/core.js",
    "from": "js/core.js",
-   "sha256": "98baa1330744b8359728a34f548eda0eac9dd70ad0c3845620f47b119c399c0a"
+   "sha256": "0bcb2c06c552fc0dbcee79012f09f464f2c1ed2dec554f7c403e3001fd3f5fcd"
   },
   {
    "to": "js/gym-data.js",
@@ -45,17 +45,17 @@
   {
    "to": "js/gym-view.js",
    "from": "js/gym-view.js",
-   "sha256": "17d7bd575ca8e266ce9fb75743b14efb2768afc390c3c86a450baa47d11e954e"
+   "sha256": "021cbec7f627f41406556275029302df0fefb71b9259659d88b1b39b793cb511"
   },
   {
    "to": "js/gym-workout.js",
    "from": "js/gym-workout.js",
-   "sha256": "850243d1b26bde881913dde892942034bac10362683ad0cfd7b9c13e966eae4d"
+   "sha256": "5733d4fbbf7eda4a9f2222f92e874004249ab8a6a06975fa0bd0e569accb12f7"
   },
   {
    "to": "js/habits.js",
    "from": "js/habits.js",
-   "sha256": "c503a635048ee0bd9b5be122a08b4e2301c5cba7ed8275a586248fbc31f33780"
+   "sha256": "e94a24c7064135c23a243a0f1497c8af1fdb5d886ec0de230673c199c417aec4"
   },
   {
    "to": "js/main.js",
@@ -65,7 +65,7 @@
   {
    "to": "js/nav.js",
    "from": "js/nav.js",
-   "sha256": "db420574f9eb97d80f9af32de50a1544733680778c6f5f784e7fdbc1a7d77a65"
+   "sha256": "7ce9cacf5c794192ca934f73dbbbe240ddc126b276039c093c4e22cb4ab74aab"
   },
   {
    "to": "js/planner-data.js",
@@ -75,12 +75,12 @@
   {
    "to": "js/planner-ki.js",
    "from": "js/planner-ki.js",
-   "sha256": "54b0c0d979ea4db323d59e23aadd4eb034642d13f5104a27dade0b7bcc8316e1"
+   "sha256": "35b63c64249571d41f00a3e7117be82bffac939b9dc396e52be5ccaa3897f0f4"
   },
   {
    "to": "js/planner-view.js",
    "from": "js/planner-view.js",
-   "sha256": "f17ac2d13015e45b737619a60e3cb364255c55f7187a16e90d840e67f0c15b6f"
+   "sha256": "937b6da920f62658c4e37a014cf20f1c9f4a43b1fbc9ccfde0784bdc30aa4776"
   },
   {
    "to": "js/planner-voice.js",
@@ -95,12 +95,12 @@
   {
    "to": "js/secret.js",
    "from": "js/secret.js",
-   "sha256": "7bdf10a58a18eb019fa1dbbcf2b3da468491f9557c286dab28c39dcaf69937cd"
+   "sha256": "824840cc6f7e5197bf159f3bf258254793f34ca2fca11f243a4cdd69743c5c88"
   },
   {
    "to": "js/settings.js",
    "from": "js/settings.js",
-   "sha256": "9bafbb9c825e248aaae15e252d2836df60f7d7f345be8db07f49625491177728"
+   "sha256": "2a4c5bc1105b0f86df24c9c066a0cd04226feb3b736941eb73ea833fe6cd03f7"
   },
   {
    "to": "js/shop-data.js",
@@ -110,7 +110,7 @@
   {
    "to": "js/shop-view.js",
    "from": "js/shop-view.js",
-   "sha256": "baaed6f16c77f5b6f1fa215aaf2923816c02b1148a1d3238fe1cbf27e7ebccb7"
+   "sha256": "e5d385cf67d0900aca57f4d78f954c902ec12e6070065472adedfccad5157592"
   },
   {
    "to": "js/sleep-data.js",
@@ -120,22 +120,22 @@
   {
    "to": "js/sleep-view.js",
    "from": "js/sleep-view.js",
-   "sha256": "d9384362a054487abe00b0d6bcc6ba4c1a4fde39be24ffd2fd60a160be60b105"
+   "sha256": "dd565ebf30a777d89282313d99da278632b3dd2ce244908e856b6ed2f3f1fed4"
   },
   {
    "to": "js/stats.js",
    "from": "js/stats.js",
-   "sha256": "efed6bb591850fced60371f6c7ba49136a84e3524135ce6492db8cf395b917d8"
+   "sha256": "f12cc714d455f0e09fc66fc93fca4690a9e13c07d76dda27e760ab01671097e6"
   },
   {
    "to": "js/theme.js",
    "from": "js/theme.js",
-   "sha256": "f0ea67ce0b6c3cb5660b29cbaa946f29ba519f09c5dec078595339081296a318"
+   "sha256": "8ce58d976ee672c08681fec9abc79b6798e8bf6ba1d21b5ef6186844c0489454"
   },
   {
    "to": "js/timepick.js",
    "from": "js/timepick.js",
-   "sha256": "da046771e5d96d77dc3dcac94c5de5df0224460d06d08620ec001f0f5f826b10"
+   "sha256": "7cfd07c5feafc5b115c43d7b693d6553daaee62c6fce4940696633612a31d10c"
   }
  ]
 }

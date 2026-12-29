@@ -10,7 +10,6 @@
 
 // Jeder Bereich hat einen Titel und einen Abschnitt in der Seite (#view-<name>).
 // Einen neuen Bereich später ergänzt du hier, im HTML und in der Leiste unten.
-const VIEW_KEY = 'maximize-view';
 const VIEWS = {
   habits: { title: 'Deine Gewohnheiten' },
   gym: { title: 'Gym' },
@@ -20,7 +19,7 @@ const VIEWS = {
 
 // Die Farbe der Statusleiste des Handys (meta theme-color) lässt sich nicht per CSS überblenden.
 // Deshalb rechnen wir die Zwischenfarben selbst aus, passend zur Dauer in style.css (0,4 s).
-let themeNow = AREA_BG[document.documentElement.dataset.theme].habits, themeAnim = 0, themeFirst = true;
+let themeNow = AREA_BG[document.documentElement.dataset.theme][document.documentElement.dataset.area], themeAnim = 0, themeFirst = true;
 function fadeThemeColor(to) {
   const tc = document.getElementById('themeColor');
   if (!tc) return;
@@ -93,16 +92,108 @@ document.querySelector('.tabbar').addEventListener('click', (e) => {
 // Erst auf dem Hauptbildschirm der Habits ohne offene Ebene verlässt "Zurück" die App.
 
 const openDialogs = [];
+const topDialog = () => openDialogs[openDialogs.length - 1];
+const forgetDialog = (d) => { const i = openDialogs.indexOf(d); if (i >= 0) openDialogs.splice(i, 1); };
 const nativeShowModal = HTMLDialogElement.prototype.showModal;
 HTMLDialogElement.prototype.showModal = function () {
   nativeShowModal.call(this);
+  forgetDialog(this);
   openDialogs.push(this);
+  // Der Fokus geht auf die Überschrift statt in ein Feld, damit die Tastatur nicht von selbst aufspringt
+  const title = this.querySelector('h2[tabindex]');
+  if (title) title.focus({ preventScroll: true });
+  this.scrollTop = 0;
+  this._start = sheetState(this);
 };
-// Das "close"-Ereignis steigt nicht auf, daher capture (true). Es kommt auch bei Esc und Schaltflächen.
-document.addEventListener('close', (e) => {
-  const i = openDialogs.indexOf(e.target);
-  if (i >= 0) openDialogs.splice(i, 1);
+const nativeClose = HTMLDialogElement.prototype.close;
+HTMLDialogElement.prototype.close = function (value) {
+  forgetDialog(this);
+  nativeClose.call(this, value);
+};
+// Das "close"-Ereignis steigt nicht auf, daher capture (true). Gebraucht, wenn der Browser selbst schließt.
+// Es kommt verzögert: Ist das Fenster dann schon wieder offen, gilt es nicht mehr.
+document.addEventListener('close', (e) => { if (!e.target.open) forgetDialog(e.target); }, true);
+
+// --- Eingetipptes geht nicht unbemerkt verloren ---
+// Beim Öffnen merken wir uns alle Eingaben eines Fensters. Haben sie sich geändert und du gehst mit der
+// Zurück-Geste oder einem Tipp daneben hinaus, fragt die App nach. "Abbrechen" verwirft ohne Frage.
+const ASK_SHEETS = ['sheet', 'exSheet', 'routineSheet', 'nightSheet', 'tagSheet', 'taskSheet', 'voiceSheet', 'shopSheet', 'amountSheet'];
+// Diese Fenster speichern sofort, dort zählen nur Felder, die noch auf einen Knopf warten
+const OWN_CHECK = {
+  labelSheet: () => !!document.getElementById('lbNew').value.trim(),
+  settings: (d) => Array.from(d.querySelectorAll('input[data-new]')).some(f => f.value.trim()) || kiInputChanged(),
+  secretSheet: () => !!sec && (sec.samples.length > 0 || !!document.getElementById('secPin1').value)
+};
+function sheetState(d) {
+  const parts = Array.from(d.querySelectorAll('input, textarea, [aria-pressed], .stepper .value, .ritem'), el =>
+    el.matches('input, textarea') ? el.value : el.matches('[aria-pressed]') ? el.getAttribute('aria-pressed') : el.textContent);
+  return JSON.stringify(parts);
+}
+function hasUnsaved(d) {
+  if (OWN_CHECK[d.id]) return OWN_CHECK[d.id](d);
+  return ASK_SHEETS.includes(d.id) && sheetState(d) !== d._start;
+}
+// Zurück-Geste, Tipp daneben und Esc
+function leaveDialog(d) {
+  if (d.contains(document.activeElement)) document.activeElement.blur(); // löst "change" aus, z. B. beim Umbenennen
+  if (hasUnsaved(d)) { askSheet._for = d; askSheet.showModal(); return; }
+  d.close();
+}
+const askSheet = document.getElementById('askSheet');
+document.getElementById('askStay').addEventListener('click', () => askSheet.close());
+document.getElementById('askDrop').addEventListener('click', () => { askSheet.close(); askSheet._for.close(); });
+
+document.addEventListener('cancel', (e) => {
+  if (!openDialogs.includes(e.target)) return; // auch die Dateiauswahl meldet "cancel"
+  e.preventDefault();
+  leaveDialog(e.target);
 }, true);
+
+// Tipp daneben: Finger muss außerhalb aufsetzen und außerhalb loslassen
+const isBeside = (d, e) => {
+  const b = d.getBoundingClientRect();
+  return e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom);
+};
+let downBeside = null;
+document.addEventListener('pointerdown', (e) => { const d = topDialog(); downBeside = d && isBeside(d, e) ? d : null; }, true);
+document.addEventListener('click', (e) => {
+  const d = downBeside;
+  downBeside = null;
+  if (d && d === topDialog() && isBeside(d, e)) leaveDialog(d);
+});
+
+// Fenster stehen über der Tastatur (--kb und --vvh, siehe "dialog" in style.css)
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const fit = () => {
+    if (vv.scale > 1.01) return; // hineingezoomt, nicht die Tastatur
+    const kb = Math.round(window.innerHeight - vv.height - vv.offsetTop), root = document.documentElement.style;
+    root.setProperty('--kb', (kb > 60 ? kb : 0) + 'px');
+    root.setProperty('--vvh', Math.round(vv.height) + 'px');
+    const f = document.activeElement, d = topDialog();
+    if (kb > 60 && d && f !== d && d.contains(f) && f.matches('input, textarea')) f.scrollIntoView({ block: 'nearest' });
+  };
+  vv.addEventListener('resize', fit);
+  vv.addEventListener('scroll', fit);
+  fit();
+}
+
+// Erste Schritte auf leeren Seiten (siehe emptyHtml in core.js)
+const FIRST_STEPS = {
+  habit: () => { setHabitsTab('today'); openSheet(null); },
+  task: () => openTaskSheet(null),
+  note: () => openNoteSheet(null),
+  article: () => habitInput.focus(),
+  'shop-list': () => { shopState.sub = 'list'; renderPlanner(); },
+  routine: () => openRoutineSheet(null),
+  exercise: () => openExSheet(null),
+  train: () => { gymState.tab = 'train'; renderGym(); },
+  night: () => openNightSheet(null)
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go]');
+  if (b) FIRST_STEPS[b.dataset.go]();
+});
 
 // Wie viele Puffer-Einträge liegen aktuell über dem Start-Eintrag?
 let depth = 0;
@@ -118,9 +209,9 @@ window.addEventListener('click', () => {
 // Schließt die oberste Ebene. Gibt false zurück, wenn keine mehr offen ist.
 function goBackOneLevel() {
   // 1) offenes Fenster schließen (das zuletzt geöffnete zuerst)
-  while (openDialogs.length && !openDialogs[openDialogs.length - 1].open) openDialogs.pop();
+  while (openDialogs.length && !topDialog().open) openDialogs.pop();
   if (openDialogs.length) {
-    openDialogs.pop().close();
+    leaveDialog(topDialog());
   }
   // 2) Unterseiten im Gym-Bereich
   else if (currentView === 'gym' && gymState.page === 'exercise') {
@@ -134,6 +225,9 @@ function goBackOneLevel() {
   }
   else if (currentView === 'planner' && plannerState.tab === 'secret') {
     lockSecret(); window.scrollTo(0, 0);
+  }
+  else if (currentView === 'planner' && plannerState.tab === 'shop' && shopState.sub === 'stats') {
+    shopState.sub = 'list'; renderPlanner(); window.scrollTo(0, 0);
   }
   else if (currentView === 'planner' && (plannerState.tab === 'notes' || plannerState.tab === 'shop')) {
     setPlannerTab('tasks'); window.scrollTo(0, 0);

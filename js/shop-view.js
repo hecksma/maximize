@@ -12,10 +12,10 @@ function shopTileHtml(it, kind) {
   const cls = 'shop-tile' + (kind === 'list' ? ' on' : kind === 'recent' ? ' bought' : listed ? ' on' : '') + (it.own ? ' own' : '');
   const act = kind === 'list' ? 'buy' : kind === 'recent' ? 'unbuy' : 'toggle';
   return '<button type="button" class="' + cls + '" data-sh="' + act + '" data-n="' + escapeHtml(it.n) + '" data-c="' + it.c + '" aria-label="' + escapeHtml(it.n) + (kind === 'list' ? ', abhaken' : kind === 'recent' ? ', wieder auf die Liste' : listed ? ', von der Liste nehmen' : ', auf die Liste') + '">'
-    + (kind === 'list' && it.q ? '<span class="shop-qty">' + escapeHtml(it.q) + '</span>' : '')
     + (listed ? '<span class="shop-tick" aria-hidden="true">✓</span>' : '')
     + '<span class="shop-ico" aria-hidden="true">' + escapeHtml(it.e) + '</span>'
-    + '<span class="shop-name">' + escapeHtml(it.n) + '</span></button>';
+    + '<span class="shop-name">' + escapeHtml(it.n) + '</span>'
+    + (kind === 'list' && it.q ? '<span class="shop-qty">' + escapeHtml(it.q) + '</span>' : '') + '</button>';
 }
 
 function shopMainHtml() {
@@ -28,7 +28,7 @@ function shopMainHtml() {
       const order = SHOP_CATS.map(c => c.k), sorted = sh.list.slice().sort((x, y) => order.indexOf(x.c) - order.indexOf(y.c));
       h += '<h3 class="p-sec">Zu kaufen <small>' + sh.list.length + '</small></h3><div class="shop-grid">' + sorted.map(it => shopTileHtml(it, 'list')).join('') + '</div>';
     } else {
-      h += '<div class="empty-state" style="margin:14px 0 6px;"><div class="big">Liste ist leer</div>Tippe unten auf Artikel, um sie auf die Liste zu legen. Neue Artikel schreibst du in die Leiste ganz unten.</div>';
+      h += emptyHtml('Deine Einkaufsliste ist leer.', 'article', 'Artikel eintippen');
     }
     if (sh.recent.length) {
       h += '<h3 class="p-sec">Zuletzt gekauft <small>' + sh.recent.length + '</small></h3><div class="shop-grid">' + sh.recent.slice(0, 16).map(it => shopTileHtml(it, 'recent')).join('') + '</div>'
@@ -74,7 +74,7 @@ function shopResetHtml() {
 function shopStatsHtml() {
   const sh = ensureShop(), log = sh.log, P = shopState.period;
   const chips = '<div class="seg shop-period" role="group" aria-label="Zeitraum">' + [[30, '30 Tage'], [90, '90 Tage'], [0, 'Alles']].map(([v, l]) => '<button type="button" data-sh="period" data-v="' + v + '" aria-pressed="' + (P === v) + '">' + l + '</button>').join('') + '</div>';
-  if (!log.length) return '<div class="empty-state" style="margin-top:20px;"><div class="big">Noch keine Statistik</div>Sobald du Artikel auf der Liste abhakst, siehst du hier, wie oft du einkaufst und was du am häufigsten kaufst. Gezählt wird ab jetzt.</div>';
+  if (!log.length) return emptyHtml('Hake Artikel auf der Liste ab, dann siehst du hier deine Einkäufe.', 'shop-list', 'Zur Liste');
   const now = Date.now(), DAY = 864e5;
   const from = P ? now - P * DAY : 0, prevFrom = P ? now - 2 * P * DAY : 0;
   const cur = log.filter(x => x.t >= from), prev = P ? log.filter(x => x.t >= prevFrom && x.t < from) : [];
@@ -103,7 +103,7 @@ function shopStatsHtml() {
   }
   const wmax = Math.max(1, ...weeks.map(w => w.n));
   h += '<div class="stats-title">Verlauf</div><p class="stats-note" style="margin:-6px 2px 8px;">Gekaufte Artikel pro Woche, letzte 12 Wochen.</p>'
-    + '<div class="chart" role="img" aria-label="Artikel pro Woche">' + weeks.map(w => {
+    + '<div class="chart many" role="img" aria-label="Artikel pro Woche">' + weeks.map(w => {
       const tip = 'Woche ab ' + w.a.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) + ': ' + w.n + ' Artikel an ' + w.trips + (w.trips === 1 ? ' Tag' : ' Tagen');
       return '<div class="bar-col' + (w.n ? '' : ' empty') + '" data-tip="' + escapeHtml(tip) + '" tabindex="0" role="button" aria-label="' + escapeHtml(tip) + '"><span class="bar-val">' + (w.n || '–') + '</span>'
         + '<span class="bar-track"><span class="bar" style="height:' + Math.max(Math.round(100 * w.n / wmax), 2) + '%"></span></span><span class="bar-label">' + w.a.getDate() + '.</span></div>';
@@ -151,7 +151,7 @@ function shopBuy(name) {
   if (i < 0) return;
   const it = sh.list.splice(i, 1)[0];
   if (it.a && Date.now() - it.a < SHOP_MIN_MS) {
-    // Vertippt oder getestet: weder in „Zuletzt gekauft" noch in die Statistik
+    // Vertippt oder getestet: weder in „Zuletzt gekauft“ noch in die Statistik
     showToast('Gleich wieder abgehakt: zählt nicht als gekauft', 2500);
     return;
   }
@@ -175,7 +175,7 @@ function shopQuickAdd(text) {
     const sh = ensureShop();
     art = { n: name, c: 'sonst', e: shopCat('sonst').e, own: true };
     sh.custom.push({ n: art.n, c: art.c, e: art.e });
-    note = 'Neuer Artikel <b>' + escapeHtml(name) + '</b> in „Sonstiges"';
+    note = 'Neuer Artikel <b>' + escapeHtml(name) + '</b> in „Sonstiges“';
   }
   shopAdd(art, null);
   habitInput.value = '';
@@ -301,7 +301,7 @@ function openShopSheet(art) {
   document.getElementById('shMsg').textContent = '';
   document.getElementById('shOwnFields').hidden = !shd.own;
   const del = document.getElementById('shDelete');
-  del.classList.remove('confirm'); del.dataset.arm = '';
+  disarm(del);
   del.hidden = !(shd.own && !shd.isNew) && !shd.listed;
   del.textContent = shd.own && !shd.isNew ? 'Artikel löschen' : 'Entfernen';
   document.getElementById('shSave').textContent = shd.listed ? 'Speichern' : 'Auf die Liste';
@@ -342,15 +342,11 @@ document.getElementById('shForm').addEventListener('submit', (e) => {
   shopSheet.close();
 });
 document.getElementById('shDelete').addEventListener('click', function () {
-  if (this.dataset.arm !== '1') {
-    this.dataset.arm = '1'; this.classList.add('confirm'); this.textContent = 'Wirklich?';
-    this._t = setTimeout(() => { this.dataset.arm = ''; this.classList.remove('confirm'); this.textContent = shd.own && !shd.isNew ? 'Artikel löschen' : 'Entfernen'; }, 4000);
-    return;
-  }
-  clearTimeout(this._t); this.dataset.arm = ''; this.classList.remove('confirm');
+  const own = shd.own && !shd.isNew;
+  if (!twoStep(this, own ? 'Wirklich löschen?' : 'Wirklich entfernen?')) return;
   const sh = ensureShop(), k = shopKey(shd.orig);
   sh.list = sh.list.filter(x => shopKey(x.n) !== k);
-  if (shd.own && !shd.isNew) { sh.custom = sh.custom.filter(x => shopKey(x.n) !== k); sh.recent = sh.recent.filter(x => shopKey(x.n) !== k); }
+  if (own) { sh.custom = sh.custom.filter(x => shopKey(x.n) !== k); sh.recent = sh.recent.filter(x => shopKey(x.n) !== k); }
   savePlanner(); renderPlanner();
   shopSheet.close();
 });

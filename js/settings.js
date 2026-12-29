@@ -50,19 +50,10 @@ function renderOrderList(focusId) {
   }
 }
 
-// Zeile "Datensicherung": zeigt, wann zuletzt gesichert wurde, und erinnert nach 30 Tagen
+// Zeile "Daten": zeigt, wann zuletzt gesichert wurde. Eine Erinnerung gibt es absichtlich nicht (Max, 29.12.2026).
 function updateBackupInfo() {
-  const el = document.getElementById('backupInfo');
-  const hasData = habits.length > 0 || gym.workouts.length > 0;
-  let text = 'Daten als Datei sichern oder wiederherstellen';
-  if (settings.lastBackup) {
-    text = 'Letzte Sicherung: ' + longDate(settings.lastBackup);
-    const days = Math.round((parseDate(todayStr()) - parseDate(settings.lastBackup)) / 86400000);
-    if (hasData && days > 30) text += ' (Zeit für eine neue)';
-  } else if (hasData) {
-    text = 'Noch keine Sicherung erstellt';
-  }
-  el.textContent = text;
+  document.getElementById('backupInfo').textContent = settings.lastBackup
+    ? 'Letzte Sicherung: ' + longDate(settings.lastBackup) : 'Sichern und Laden als Datei';
 }
 
 function renderSettings() {
@@ -83,11 +74,9 @@ document.getElementById('settingsBtn').addEventListener('click', () => {
   settingsEl.querySelectorAll('[data-area]').forEach(el => { el.hidden = el.dataset.area !== currentView; });
   renderSettings();
   settingsEl.showModal();
-  document.getElementById('settingsTitle').focus({ preventScroll: true });
 });
 
 document.getElementById('settingsDone').addEventListener('click', () => settingsEl.close());
-settingsEl.addEventListener('click', (e) => { if (e.target === settingsEl) settingsEl.close(); });
 
 // Die beiden Schalter für Ton und Vibration im Gym-Bereich
 [['soundSwitch', 'sound'], ['vibSwitch', 'vibrate']].forEach(([id, key]) => {

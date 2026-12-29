@@ -8,11 +8,12 @@
 <meta name="theme-color" id="themeColor" content="#232617" />
 <!-- Verweis auf die manifest.json: Sie sagt Android, wie die App heißt und aussieht, wenn sie installiert wird -->
 <link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
 <meta name="color-scheme" content="dark light" />
 <!-- Hell oder Dunkel festlegen, bevor etwas zu sehen ist -->
-<script src="js/theme.js?v=2.14.9"></script>
+<script src="js/theme.js?v=2.14.10"></script>
 <!-- Aussehen der App -->
-<link rel="stylesheet" href="css/style.css?v=2.14.9" />
+<link rel="stylesheet" href="css/style.css?v=2.14.10" />
 <link rel="stylesheet" href="app.css" />
 </head>
 <body>
@@ -46,15 +47,14 @@
         </svg>
       </button>
       <button type="button" class="icon-btn" id="settingsBtn" aria-label="Einstellungen">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-          <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/>
-          <circle cx="15" cy="7" r="2"/>
-          <circle cx="9" cy="17" r="2"/>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.2 5.6L10.4 2.7L13.6 2.7L13.8 5.6L15.3 6.3L17.4 4.3L19.7 6.6L17.7 8.7L18.4 10.2L21.3 10.4L21.3 13.6L18.4 13.8L17.7 15.3L19.7 17.4L17.4 19.7L15.3 17.7L13.8 18.4L13.6 21.3L10.4 21.3L10.2 18.4L8.7 17.7L6.6 19.7L4.3 17.4L6.3 15.3L5.6 13.8L2.7 13.6L2.7 10.4L5.6 10.2L6.3 8.7L4.3 6.6L6.6 4.3L8.7 6.3z"/>
+          <circle cx="12" cy="12" r="2.9"/>
         </svg>
       </button>
     </div>
   </div>
-  <p class="subtitle" id="subtitle">Lege unten deine erste Gewohnheit an.</p>
+  <p class="subtitle" id="subtitle">&nbsp;</p>
   <p class="subtitle" id="gymSubtitle" hidden></p>
   <p class="subtitle" id="sleepSubtitle" hidden></p>
   <p class="subtitle" id="plannerSubtitle" hidden></p>
@@ -108,7 +108,7 @@
 
 <div class="add-bar">
   <form class="add-form" id="addForm">
-    <input type="text" id="habitInput" enterkeyhint="done" placeholder="Neue Gewohnheit, z. B. 'Lesen'" maxlength="40" autocomplete="off" aria-label="Name der neuen Gewohnheit" />
+    <input type="text" id="habitInput" enterkeyhint="done" placeholder="Neue Gewohnheit …" maxlength="40" autocomplete="off" aria-label="Name der neuen Gewohnheit" />
     <button type="button" id="micBtn" class="mic-btn" hidden aria-label="Aufgaben per Sprache oder als Liste eingeben"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
     <button type="button" id="addBtn" aria-label="Neue Gewohnheit mit allen Einstellungen anlegen">+</button>
   </form>
@@ -121,7 +121,6 @@
     <div class="rest-label" id="restLabel">Pause</div>
     <div class="rest-time" id="restTime" aria-live="off">0:00</div>
   </div>
-  <span class="spacer"></span>
   <button type="button" class="tool-btn" data-rest="minus" aria-label="15 Sekunden weniger">−15</button>
   <button type="button" class="tool-btn" data-rest="plus" aria-label="15 Sekunden mehr">+15</button>
   <button type="button" class="tool-btn" data-rest="skip">Weiter</button>
@@ -142,15 +141,15 @@
     <span>Planner</span>
   </button>
   <button type="button" class="tab" data-view="habits" aria-current="page">
-    <span class="tab-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    <span class="tab-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
     <span>Habits</span>
   </button>
   <button type="button" class="tab" data-view="gym">
-    <span class="tab-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span>
+    <span class="tab-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span>
     <span>Gym</span>
   </button>
   <button type="button" class="tab" data-view="sleep">
-    <span class="tab-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span>
+    <span class="tab-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span>
     <span>Schlaf</span>
   </button>
 </div>
@@ -192,7 +191,7 @@
           <button type="button" id="autoMinMinus" aria-label="Weniger">−</button>
           <span class="value" id="autoMinValue" aria-live="polite" style="min-width:3.2ch;">egal</span>
           <button type="button" id="autoMinPlus" aria-label="Mehr">+</button>
-          <span style="color: var(--ink-dim); font-size: 14px;">Min</span>
+          <span style="color: var(--muted); font-size: 14px;">Min</span>
         </div>
       </div>
       <div id="autoSleep" hidden>
@@ -236,7 +235,7 @@
         <button type="button" id="timesMinus" aria-label="Weniger">−</button>
         <span class="value" id="timesValue" aria-live="polite">3</span>
         <button type="button" id="timesPlus" aria-label="Mehr">+</button>
-        <span style="color: var(--ink-dim); font-size: 14px;">mal pro Woche</span>
+        <span style="color: var(--muted); font-size: 14px;">mal pro Woche</span>
       </div>
     </div>
 
@@ -246,7 +245,6 @@
 
     <div class="sheet-actions">
       <button type="button" class="btn danger" id="deleteBtn">Löschen</button>
-      <span class="spacer"></span>
       <button type="button" class="btn" id="cancelBtn">Abbrechen</button>
       <button type="submit" class="btn primary">Speichern</button>
     </div>
@@ -274,12 +272,11 @@
         <button type="button" id="exRestMinus" aria-label="Weniger">−</button>
         <span class="value" id="exRestValue" aria-live="polite">1:30</span>
         <button type="button" id="exRestPlus" aria-label="Mehr">+</button>
-        <span style="color: var(--ink-dim); font-size: 14px;">Min</span>
+        <span style="color: var(--muted); font-size: 14px;">Min</span>
       </div>
     </div>
     <p class="sheet-msg" id="exMsg" role="alert"></p>
     <div class="sheet-actions">
-      <span class="spacer"></span>
       <button type="button" class="btn" id="exCancel">Abbrechen</button>
       <button type="submit" class="btn primary">Speichern</button>
     </div>
@@ -302,7 +299,6 @@
     <p class="sheet-msg" id="routineMsg" role="alert"></p>
     <div class="sheet-actions">
       <button type="button" class="btn danger" id="routineDelete">Löschen</button>
-      <span class="spacer"></span>
       <button type="button" class="btn" id="routineCancel">Abbrechen</button>
       <button type="submit" class="btn primary">Speichern</button>
     </div>
@@ -314,7 +310,6 @@
   <h2 id="updTitle" tabindex="-1" autofocus>Routine anpassen?</h2>
   <p class="hint" id="updText" style="margin-top:0;"></p>
   <div class="sheet-actions">
-    <span class="spacer"></span>
     <button type="button" class="btn primary" id="updNo" autofocus>Nein, so lassen</button>
     <button type="button" class="btn" id="updYes">Ja, übernehmen</button>
   </div>
@@ -328,7 +323,6 @@
   <div class="pick-list" id="pickList"></div>
   <div class="sheet-actions">
     <button type="button" class="btn" id="pickNew">Neue Übung</button>
-    <span class="spacer"></span>
     <button type="button" class="btn" id="pickCancel">Abbrechen</button>
   </div>
 </dialog>
@@ -347,7 +341,6 @@
     <button type="button" class="btn" id="wakeNo">Nein, andere Zeit</button>
     <button type="button" class="btn danger" id="wakeDiscard" hidden>Verwerfen</button>
     <button type="button" class="btn" id="wakeNow" hidden>Jetzt</button>
-    <span class="spacer"></span>
     <button type="button" class="btn primary" id="wakeYes">Ja</button>
   </div>
 </dialog>
@@ -362,7 +355,6 @@
     <p class="status error" id="nightMsg" role="alert"></p>
     <div class="sheet-actions">
       <button type="button" class="btn danger" id="nightDelete" hidden>Löschen</button>
-      <span class="spacer"></span>
       <button type="button" class="btn" id="nightCancel">Abbrechen</button>
       <button type="submit" class="btn primary">Speichern</button>
     </div>
@@ -377,7 +369,6 @@
     <p class="status error" id="tagSheetMsg" role="alert"></p>
     <div class="sheet-actions">
       <button type="button" class="btn danger" id="tagSheetDelete">Löschen</button>
-      <span class="spacer"></span>
       <button type="button" class="btn" id="tagSheetCancel">Abbrechen</button>
       <button type="submit" class="btn primary">Speichern</button>
     </div>
@@ -434,7 +425,6 @@
     <p class="sheet-msg" id="tkMsg" role="alert"></p>
     <div class="sheet-actions">
       <button type="button" class="btn danger" id="tkDelete">Löschen</button>
-      <span class="spacer"></span>
       <button type="button" class="btn" id="tkCancel">Abbrechen</button>
       <button type="submit" class="btn primary">Speichern</button>
     </div>
@@ -454,7 +444,6 @@
     <p class="sheet-msg" id="vsMsg" role="alert"></p>
     <div class="sheet-actions">
       <button type="button" class="btn" id="vsCancel">Abbrechen</button>
-      <span class="spacer"></span>
       <button type="button" class="btn" id="vsBack" hidden>Zurück</button>
       <button type="button" class="btn primary" id="vsGo">Auswerten</button>
     </div>
@@ -466,7 +455,7 @@
   <form id="shForm">
     <h2 id="shHead" tabindex="-1">Artikel</h2>
     <div class="field"><label for="shName">Name</label><input type="text" id="shName" class="text-input" maxlength="30" autocomplete="off" /></div>
-    <div class="field"><label for="shQty">Menge <span style="opacity:.7">(optional)</span></label><input type="text" id="shQty" class="text-input" maxlength="12" placeholder="z. B. 2 oder 500 g" autocomplete="off" /></div>
+    <div class="field"><label for="shQty">Menge <span class="dim">(optional)</span></label><input type="text" id="shQty" class="text-input" maxlength="12" placeholder="z. B. 2 oder 500 g" autocomplete="off" /></div>
     <div id="shOwnFields">
       <div class="field"><label for="shEmoji">Symbol</label><input type="text" id="shEmoji" class="text-input" maxlength="8" autocomplete="off" aria-describedby="shEmojiHint" />
         <div class="chips wrap" id="shEmojiChips" style="margin-top:8px;"></div></div>
@@ -475,7 +464,6 @@
     <p class="sheet-msg" id="shMsg" role="alert"></p>
     <div class="sheet-actions">
       <button type="button" class="btn danger" id="shDelete">Entfernen</button>
-      <span class="spacer"></span>
       <button type="button" class="btn" id="shCancel">Abbrechen</button>
       <button type="submit" class="btn primary" id="shSave">Auf die Liste</button>
     </div>
@@ -537,7 +525,7 @@
       <button type="button" class="btn primary" id="lbAdd">Hinzufügen</button>
     </div>
     <p class="sheet-msg" id="lbMsg" role="alert"></p>
-    <div class="sheet-actions"><span class="spacer"></span><button type="submit" class="btn primary">Fertig</button></div>
+    <div class="sheet-actions"><button type="submit" class="btn primary">Fertig</button></div>
   </form>
 </dialog>
 
@@ -550,7 +538,6 @@
     <div class="sec-dots" id="secDots" aria-hidden="true"></div>
     <div class="sheet-actions">
       <button type="button" class="btn" id="secRestart">Neu beginnen</button>
-      <span class="spacer"></span>
       <button type="button" class="btn" id="secCancel">Abbrechen</button>
     </div>
   </div>
@@ -559,7 +546,7 @@
       <p class="hint" style="margin:0 0 12px;">Mit der PIN kommst du in den Geheimbereich, falls das Zeichnen einmal nicht klappt. In den Einstellungen die Zeile mit der Version lange gedrückt halten.</p>
       <div class="field"><label for="secPin1">PIN (genau 3 Ziffern)</label><input type="password" id="secPin1" class="text-input" inputmode="numeric" maxlength="3" pattern="[0-9]*" autocomplete="off" /></div>
       <div class="field"><label for="secPin2">PIN wiederholen</label><input type="password" id="secPin2" class="text-input" inputmode="numeric" maxlength="3" pattern="[0-9]*" autocomplete="off" /></div>
-      <div class="sheet-actions"><span class="spacer"></span><button type="button" class="btn" id="secCancel2">Abbrechen</button><button type="submit" class="btn primary">Speichern</button></div>
+      <div class="sheet-actions"><button type="button" class="btn" id="secCancel2">Abbrechen</button><button type="submit" class="btn primary">Speichern</button></div>
     </form>
   </div>
   <p class="sheet-msg" id="secMsg" role="alert"></p>
@@ -570,8 +557,18 @@
     <h2 id="pinTitle" tabindex="-1" autofocus>PIN</h2>
     <input type="password" id="pinInput" class="text-input" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN" />
     <p class="sheet-msg" id="pinMsg" role="alert"></p>
-    <div class="sheet-actions"><span class="spacer"></span><button type="button" class="btn" id="pinCancel">Abbrechen</button><button type="submit" class="btn primary">OK</button></div>
+    <div class="sheet-actions"><button type="button" class="btn" id="pinCancel">Abbrechen</button><button type="submit" class="btn primary">OK</button></div>
   </form>
+</dialog>
+
+<!-- Beim Verlassen eines Fensters mit ungespeicherten Eingaben (siehe leaveDialog in nav.js) -->
+<dialog id="askSheet" aria-labelledby="askTitle">
+  <h2 id="askTitle" tabindex="-1">Änderungen verwerfen?</h2>
+  <p class="hint">Deine Eingaben sind noch nicht gespeichert.</p>
+  <div class="sheet-actions">
+    <button type="button" class="btn danger" id="askDrop">Verwerfen</button>
+    <button type="button" class="btn primary" id="askStay">Weiter bearbeiten</button>
+  </div>
 </dialog>
 
 <dialog id="amountSheet" aria-labelledby="amountTitle">
@@ -584,7 +581,6 @@
     </div>
     <p class="status error" id="amountMsg" role="alert"></p>
     <div class="sheet-actions">
-      <span class="spacer"></span>
       <button type="button" class="btn" id="amountCancel">Abbrechen</button>
       <button type="submit" class="btn primary">Speichern</button>
     </div>
@@ -606,7 +602,6 @@
   <svg id="tpDial" viewBox="0 0 240 240" class="tp-dial" aria-label="Uhr zum Antippen"></svg>
   <div class="sheet-actions">
     <button type="button" class="btn" id="tpCancel">Abbrechen</button>
-    <span class="spacer"></span>
     <button type="button" class="btn primary" id="tpOk">OK</button>
   </div>
 </dialog>
@@ -704,17 +699,18 @@
   <details class="setting" id="backupDetails" name="settings-section">
     <summary>
       <span>
-        <span class="setting-title">Datensicherung</span>
-        <span class="setting-desc" id="backupInfo">Daten als Datei sichern oder wiederherstellen</span>
+        <span class="setting-title">Daten</span>
+        <span class="setting-desc" id="backupInfo">Sichern und Laden als Datei</span>
       </span>
       <span class="chevron" aria-hidden="true"></span>
     </summary>
     <div class="setting-body">
       <p class="setting-desc" id="autoBackupInfo" hidden>Jeden Tag entsteht von selbst eine Sicherung im Ordner Dokumente/Maximize. Die letzten 14 bleiben erhalten.</p>
-      <p class="setting-desc">Sichert alle Daten in einer Datei. Beim Wiederherstellen wird nichts überschrieben oder gelöscht, die Daten werden mit den vorhandenen zusammengeführt.</p>
+      <p class="setting-desc">„Sichern“ schreibt alles in eine Datei. Sie ist nicht verschlüsselt: Wer sie bekommt, kann deine Daten lesen.</p>
+      <p class="setting-desc">„Laden“ überschreibt und löscht nichts, sondern ergänzt, was fehlt.</p>
       <div class="tool-row">
-        <button type="button" class="tool-btn" id="exportBtn">Daten sichern</button>
-        <button type="button" class="tool-btn" id="importBtn">Daten wiederherstellen</button>
+        <button type="button" class="tool-btn" id="exportBtn">Sichern</button>
+        <button type="button" class="tool-btn" id="importBtn">Laden</button>
       </div>
       <input type="file" id="importFile" accept=".json,application/json" hidden />
       <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -767,7 +763,7 @@
 
   <div class="setting" id="secretSettings" data-area="planner" hidden>
     <span class="setting-title">Geheimbereich</span>
-    <span class="setting-desc" id="secDesc">Notizen, die nur mit deinem geheimen Zeichen erscheinen. Sie tauchen in keiner Liste und keiner Suche auf.</span>
+    <span class="setting-desc" id="secDesc">Notizen, die nur mit deinem geheimen Zeichen erscheinen. Sie tauchen in keiner Liste und keiner Suche auf. Nach 30 Sekunden Ruhe sperrt sich der Bereich von selbst.</span>
     <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">
       <button type="button" class="tool-btn" id="secSetupBtn">Einrichten</button>
       <span id="secManage" hidden style="display:contents;">
@@ -785,7 +781,6 @@
   </div>
 
   <div class="sheet-actions">
-    <span class="spacer"></span>
     <button type="button" class="btn primary" id="settingsDone">Fertig</button>
   </div>
 </dialog>
@@ -793,28 +788,28 @@
 <!-- Die Skripte laufen der Reihe nach. Jedes hat einen Bereich der App, siehe README.md -->
 <script src="capacitor.js"></script>
 <script src="native.js"></script>
-<script src="js/core.js?v=2.14.9"></script>
-<script src="js/habits.js?v=2.14.9"></script>
-<script src="js/settings.js?v=2.14.9"></script>
-<script src="js/stats.js?v=2.14.9"></script>
-<script src="js/gym-data.js?v=2.14.9"></script>
-<script src="js/gym-records.js?v=2.14.9"></script>
-<script src="js/timepick.js?v=2.14.9"></script>
-<script src="js/sleep-data.js?v=2.14.9"></script>
-<script src="js/gym-view.js?v=2.14.9"></script>
-<script src="js/gym-workout.js?v=2.14.9"></script>
-<script src="js/sleep-view.js?v=2.14.9"></script>
-<script src="js/reminders.js?v=2.14.9"></script>
-<script src="js/planner-data.js?v=2.14.9"></script>
-<script src="js/shop-data.js?v=2.14.9"></script>
-<script src="js/planner-view.js?v=2.14.9"></script>
-<script src="js/shop-view.js?v=2.14.9"></script>
-<script src="js/planner-ki.js?v=2.14.9"></script>
-<script src="js/planner-voice.js?v=2.14.9"></script>
-<script src="js/secret.js?v=2.14.9"></script>
-<script src="js/backup.js?v=2.14.9"></script>
-<script src="js/nav.js?v=2.14.9"></script>
-<script src="js/main.js?v=2.14.9"></script>
+<script src="js/core.js?v=2.14.10"></script>
+<script src="js/habits.js?v=2.14.10"></script>
+<script src="js/settings.js?v=2.14.10"></script>
+<script src="js/stats.js?v=2.14.10"></script>
+<script src="js/gym-data.js?v=2.14.10"></script>
+<script src="js/gym-records.js?v=2.14.10"></script>
+<script src="js/timepick.js?v=2.14.10"></script>
+<script src="js/sleep-data.js?v=2.14.10"></script>
+<script src="js/gym-view.js?v=2.14.10"></script>
+<script src="js/gym-workout.js?v=2.14.10"></script>
+<script src="js/sleep-view.js?v=2.14.10"></script>
+<script src="js/reminders.js?v=2.14.10"></script>
+<script src="js/planner-data.js?v=2.14.10"></script>
+<script src="js/shop-data.js?v=2.14.10"></script>
+<script src="js/planner-view.js?v=2.14.10"></script>
+<script src="js/shop-view.js?v=2.14.10"></script>
+<script src="js/planner-ki.js?v=2.14.10"></script>
+<script src="js/planner-voice.js?v=2.14.10"></script>
+<script src="js/secret.js?v=2.14.10"></script>
+<script src="js/backup.js?v=2.14.10"></script>
+<script src="js/nav.js?v=2.14.10"></script>
+<script src="js/main.js?v=2.14.10"></script>
 
 </body>
 </html>

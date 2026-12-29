@@ -90,6 +90,11 @@ function renderKiSettings() {
   kiUrlInput.value = a ? a.url : '';
   kiKeyInput.value = a ? a.key : '';
 }
+// Adresse oder Kennwort eingetippt, aber noch nicht gespeichert? (siehe OWN_CHECK in nav.js)
+function kiInputChanged() {
+  const a = kiAccess() || { url: '', key: '' };
+  return kiUrlInput.value !== a.url || kiKeyInput.value !== a.key;
+}
 document.getElementById('settingsBtn').addEventListener('click', () => { kiStatus(''); renderKiSettings(); });
 document.getElementById('kiSave').addEventListener('click', async (e) => {
   const btn = e.currentTarget, access = { url: kiUrl(kiUrlInput.value), key: kiKeyInput.value.trim() };

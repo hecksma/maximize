@@ -85,9 +85,9 @@ function renderTasksHtml() {
   const open = g.overdue.length + g.today.length + g.soon.length + g.later.length + g.none.length;
   let h = '';
   if (!planner.tasks.length) {
-    h = '<div class="empty-state"><div class="big">Noch keine Aufgaben</div>Schreibe unten eine Aufgabe und tippe auf Enter. Mit dem Plus legst du sie mit Datum, Wiederholung und Unteraufgaben an.</div>';
+    h = emptyHtml('Noch keine Aufgaben.', 'task', 'Erste Aufgabe anlegen');
   } else {
-    if (!open) h += '<div class="empty-state" style="margin-top:20px;"><div class="big">Alles erledigt</div>Keine offenen Aufgaben.</div>';
+    if (!open) h += emptyHtml('Keine offenen Aufgaben.');
     h += sec('Überfällig', g.overdue, 'late') + sec('Heute', g.today) + sec('Demnächst', g.soon) + sec('Später', g.later) + sec('Ohne Datum', g.none);
     if (g.done.length) {
       h += '<details class="p-done" id="doneBox"' + (plannerState.doneOpen ? ' open' : '') + '><summary>Erledigt <small>' + g.done.length + '</small></summary>'
@@ -142,12 +142,12 @@ function noteCardHtml(n) {
 
 function noteListHtml() {
   const list = planner.notes.filter(noteMatches).sort((a, b) => (b.pinned - a.pinned) || (b.updated - a.updated));
-  if (!planner.notes.some(n => !n.secret)) return '<div class="empty-state"><div class="big">Noch keine Notizen</div>Für Ideen, Gedanken und Listen. Schreibe unten einen Titel und tippe auf Enter, oder nutze das Plus für Text, Checkliste und Label.</div>';
   if (!list.length) return '<p class="hint" style="text-align:center;margin-top:24px;">Keine Notiz gefunden.</p>';
   return '<div class="note-list">' + list.map(noteCardHtml).join('') + '</div>';
 }
 
 function renderNotesHtml() {
+  if (!planner.notes.some(n => !n.secret)) return emptyHtml('Noch keine Notizen.', 'note', 'Erste Notiz schreiben');
   const labels = planner.labels.filter(l => planner.notes.some(n => n.label === l && !n.secret));
   if (plannerState.filter && !labels.includes(plannerState.filter)) plannerState.filter = '';
   return '<input type="search" id="noteSearch" class="text-input note-search" placeholder="Suchen" maxlength="60" autocomplete="off" value="' + escapeHtml(plannerState.q) + '" aria-label="Notizen durchsuchen" />'
@@ -172,23 +172,24 @@ function updatePlannerChrome() {
   const tasks = plannerState.tab === 'tasks', secret = plannerState.tab === 'secret';
   if (secret) { habitInput.placeholder = 'Neue geheime Notiz'; habitInput.setAttribute('aria-label', 'Titel der neuen geheimen Notiz'); habitInput.maxLength = 80; return; }
   if (plannerState.tab === 'shop') {
-    habitInput.placeholder = 'Artikel hinzufügen, z. B. \'Milch\'';
+    habitInput.placeholder = 'Artikel hinzufügen …';
     habitInput.setAttribute('aria-label', 'Neuer Artikel für die Einkaufsliste');
     habitInput.maxLength = 30;
     document.getElementById('addBtn').setAttribute('aria-label', 'Eigenen Artikel mit Symbol und Kategorie anlegen');
     const mic0 = document.getElementById('micBtn'); if (mic0) mic0.hidden = true;
     return;
   }
-  habitInput.placeholder = tasks ? 'Neue Aufgabe …' : 'Neue Notiz, z. B. \'Idee: …\'';
+  habitInput.placeholder = tasks ? 'Neue Aufgabe …' : 'Neue Notiz …';
   habitInput.setAttribute('aria-label', tasks ? 'Titel der neuen Aufgabe' : 'Titel der neuen Notiz');
   habitInput.maxLength = tasks ? 120 : 80;
   const mic = document.getElementById('micBtn'); if (mic) mic.hidden = !tasks;
   document.getElementById('addBtn').setAttribute('aria-label', tasks ? 'Neue Aufgabe mit allen Einstellungen anlegen' : 'Neue Notiz mit allen Einstellungen anlegen');
 }
 function resetHabitChrome() {
-  habitInput.placeholder = 'Neue Gewohnheit, z. B. \'Lesen\'';
+  habitInput.placeholder = 'Neue Gewohnheit …';
   habitInput.setAttribute('aria-label', 'Name der neuen Gewohnheit');
   habitInput.maxLength = 40;
+  document.getElementById('micBtn').hidden = true;
   document.getElementById('addBtn').setAttribute('aria-label', 'Neue Gewohnheit mit allen Einstellungen anlegen');
 }
 
@@ -364,7 +365,7 @@ taskSheet.addEventListener('click', (e) => {
   else if (a === 'label-new') tk.newLabel = true;
   else if (a === 'label-add') addNewLabel(tk, 'tk');
   else if (a === 'sub-check') { const s = tk.subs[b.dataset.i]; s.done = !s.done; }
-  else if (a === 'sub-del') tk.subs.splice(Number(b.dataset.i), 1);
+  else if (a === 'sub-del') { const i = Number(b.dataset.i); if (tk.subs[i].t.trim() && !twoStep(b, 'Entfernen?')) return; tk.subs.splice(i, 1); }
   else return;
   drawTaskSheet();
 });
@@ -444,7 +445,8 @@ function openNoteSheet(id) {
   ntRich.innerHTML = nt.html || textToHtml(nt.text).replace(/^<div><br><\/div>$/, '');
   document.getElementById('ntMsg').textContent = '';
   document.getElementById('ntDelete').hidden = !n;
-  document.getElementById('ntDelete').classList.remove('confirm'); document.getElementById('ntDelete').dataset.arm = '';
+  disarm(document.getElementById('ntDelete'));
+  disarm(document.getElementById('ntClearDone'));
   drawNoteSheet();
   noteSheet.showModal();
 }
@@ -495,7 +497,7 @@ noteSheet.addEventListener('click', (e) => {
   else if (a === 'label-new') nt.newLabel = true;
   else if (a === 'label-add') addNewLabel(nt, 'nt');
   else if (a === 'it-check') { const s = nt.items[b.dataset.i]; s.done = !s.done; }
-  else if (a === 'it-del') nt.items.splice(Number(b.dataset.i), 1);
+  else if (a === 'it-del') { const i = Number(b.dataset.i); if (nt.items[i].t.trim() && !twoStep(b, 'Entfernen?')) return; nt.items.splice(i, 1); }
   else return;
   drawNoteSheet();
 });
@@ -519,7 +521,7 @@ function addNoteItem() {
   const ins = document.querySelectorAll('#ntItems input'); if (ins.length) ins[ins.length - 1].focus();
 }
 document.getElementById('ntAddItem').addEventListener('click', addNoteItem);
-document.getElementById('ntClearDone').addEventListener('click', () => { nt.items = nt.items.filter(s => !s.done); drawNoteSheet(); });
+document.getElementById('ntClearDone').addEventListener('click', (e) => { if (!twoStep(e.currentTarget, 'Wirklich entfernen?')) return; nt.items = nt.items.filter(s => !s.done); drawNoteSheet(); });
 noteSheet.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.target.id === 'ntTitle') return;
   e.preventDefault();
@@ -603,13 +605,7 @@ document.getElementById('ntCancel').addEventListener('click', closeNoteSheet);
 document.getElementById('ntForm').addEventListener('submit', (e) => { e.preventDefault(); closeNoteSheet(); });
 noteSheet.addEventListener('close', () => { if (nt && !nt.skipSave) commitNote(); nt = null; });
 document.getElementById('ntDelete').addEventListener('click', function () {
-  // Zweistufig: erster Tipp zeigt "Löschen?", zweiter löscht
-  if (this.dataset.arm !== '1') {
-    this.dataset.arm = '1'; this.classList.add('confirm'); this.setAttribute('aria-label', 'Wirklich löschen? Nochmal tippen');
-    this._t = setTimeout(() => { this.dataset.arm = ''; this.classList.remove('confirm'); }, 4000);
-    return;
-  }
-  clearTimeout(this._t); this.dataset.arm = ''; this.classList.remove('confirm');
+  if (!twoStep(this, 'Wirklich löschen?')) return;
   nt.skipSave = true;
   planner.notes = planner.notes.filter(x => x.id !== nt.id);
   savePlanner(); renderPlanner(); closeNoteSheet();
@@ -657,7 +653,7 @@ labelSheet.addEventListener('change', (e) => {
 labelSheet.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-lb="del"]');
   if (!b) return;
-  if (!twoStep(b, 'Wirklich?')) return;
+  if (!twoStep(b, 'Wirklich löschen?')) return;
   document.getElementById('lbMsg').textContent = '';
   const l = planner.labels[b.dataset.i];
   planner.tasks.forEach(t => { if (t.label === l) t.label = ''; });

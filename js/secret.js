@@ -104,7 +104,7 @@ function drawTrail(pts) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, innerWidth, innerHeight);
   g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--sage').trim() || '#fff';
+  g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#fff';
   g.shadowColor = g.strokeStyle; g.shadowBlur = 8;
   g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
   trailCanvas.style.transition = 'none'; trailCanvas.style.opacity = '0.7';
@@ -151,7 +151,7 @@ function renderSecretHtml() {
   return '<div class="secret-bar"><span class="secret-lock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Geheimbereich</span>'
     + '<button type="button" class="tool-btn" data-act="s-lock">Sperren</button></div>'
     + (list.length ? '<div class="note-list">' + list.map(noteCardHtml).join('') + '</div>'
-      : '<div class="empty-state"><div class="big">Noch keine geheimen Notizen</div>Schreibe unten einen Titel und tippe auf Enter, oder nutze das Plus. Der Bereich sperrt sich nach 30 Sekunden Ruhe von selbst.</div>');
+      : emptyHtml('Noch keine geheimen Notizen.', 'note', 'Erste Notiz schreiben'));
 }
 plannerEl.addEventListener('click', (e) => { if (e.target.closest('[data-act="s-lock"]')) lockSecret(); });
 
@@ -215,7 +215,7 @@ function drawPad(pts) {
   g.clearRect(0, 0, r.width, r.height);
   if (!pts) return;
   g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--sage').trim();
+  g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
   g.beginPath(); pts.forEach((p, i) => { const x = p[0] - r.left, y = p[1] - r.top; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
 }
 function drawSecretSheet() {

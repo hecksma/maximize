@@ -6,12 +6,18 @@
 // ======================================================================
 
 const THEME_KEY = 'maximize-theme';
+const VIEW_KEY = 'maximize-view'; // zuletzt geöffneter Bereich
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 // Hintergrund je Bereich als RGB, gleich wie --bg in style.css. Die Statusleiste des Handys kann CSS-Variablen nicht lesen.
 const AREA_BG = {
   dark: { habits: [35, 38, 23], gym: [39, 40, 42], sleep: [26, 13, 10], planner: [48, 39, 28] },
   light: { habits: [244, 244, 234], gym: [241, 242, 244], sleep: [251, 241, 233], planner: [249, 243, 230] }
 };
+
+// Farbe des zuletzt geöffneten Bereichs, damit beim Start nicht kurz die der Habits aufblitzt
+let startArea = 'habits';
+try { startArea = localStorage.getItem(VIEW_KEY); } catch (e) { /* dann Habits */ }
+document.documentElement.dataset.area = Object.hasOwn(AREA_BG.dark, startArea) ? startArea : 'habits';
 
 const isTheme = (t) => t === 'system' || t === 'light' || t === 'dark';
 
@@ -28,7 +34,7 @@ function applyTheme(choice) {
   document.querySelector('meta[name="color-scheme"]').content = now;
   // Beim allerersten Aufruf im <head> gibt es nav.js noch nicht, dann die Farbe direkt setzen
   if (typeof updateThemeColor === 'function') updateThemeColor();
-  else document.getElementById('themeColor').content = 'rgb(' + AREA_BG[now].habits.join(',') + ')';
+  else document.getElementById('themeColor').content = 'rgb(' + AREA_BG[now][document.documentElement.dataset.area].join(',') + ')';
   if (window.MaximizeApp && window.MaximizeApp.setBars) window.MaximizeApp.setBars(now === 'dark');
 }
 

@@ -146,7 +146,7 @@ function pctText(done, planned) { return planned > 0 ? Math.round(100 * done / p
 
 // Einfache Balkengrafik aus HTML und CSS (keine Bibliothek nötig)
 function barChart(items) {
-  return '<div class="chart" role="img" aria-label="Balkendiagramm">' + items.map(it => {
+  return '<div class="chart' + (items.length > 10 ? ' many' : '') + '" role="img" aria-label="Balkendiagramm">' + items.map(it => {
     const has = it.planned > 0;
     const pct = has ? Math.round(100 * it.done / it.planned) : 0;
     const tip = it.tip ? ' data-tip="' + escapeHtml(it.tip) + '" tabindex="0" role="button" aria-label="' + escapeHtml(it.tip) + '"' : '';
@@ -221,10 +221,13 @@ function amountChart(h, today, period) {
   }
   const max = Math.max(a.target * 1.25, ...items.map(x => x.v));
   const goalPct = Math.round(100 * a.target / max);
-  return '<div class="chart goal-chart' + (period === 30 ? ' dense' : '') + '" role="img" aria-label="Menge pro Tag" style="--goal:' + goalPct + '%">' + items.map(x => {
+  // Lange Zahlen passen nur bei wenigen Balken über den Balken, sonst zeigt sie das Antippen
+  const texts = items.map(x => x.v ? numFmt.format(Math.round(x.v * 10) / 10) : '');
+  const showVals = period === 7 || (period === 365 && texts.every(t => t.length <= 3));
+  return '<div class="chart goal-chart' + (period === 30 ? ' dense' : period === 365 ? ' many' : '') + '" role="img" aria-label="Menge pro Tag" style="--goal:' + goalPct + '%">' + items.map((x, i) => {
     const pct = Math.max(Math.round(100 * x.v / max), x.v > 0 ? 3 : 2);
     return '<div class="bar-col" data-tip="' + escapeHtml(x.tip) + '" tabindex="0" role="button" aria-label="' + escapeHtml(x.tip) + '">'
-      + '<span class="bar-val">' + (period === 30 ? '' : (x.v ? numFmt.format(Math.round(x.v * 10) / 10) : '')) + '</span>'
+      + '<span class="bar-val">' + (showVals ? texts[i] : '') + '</span>'
       + '<span class="bar-track"><span class="bar' + (x.v >= a.target - 1e-9 ? '' : ' under') + '" style="height:' + pct + '%"></span></span>'
       + '<span class="bar-label">' + x.label + '</span></div>';
   }).join('') + '</div>';
@@ -260,7 +263,7 @@ function renderCalendar(h, today) {
     if (slip) cls.push('slip');
     if (key === today) cls.push('today');
     if (!planned || (avoid && key < first)) cls.push('off');
-    const style = !checked && av > 0 ? ' style="--fill:' + Math.round(100 * av / getAmount(h).target) + '%"' : '';
+    const style = !checked && av > 0 ? ' style="--part:' + Math.round(100 * av / getAmount(h).target) + '%"' : '';
     const state = isAmt ? amountText(h, av) : avoid ? (slip ? 'Rückfall' : 'sauber') : (checked ? 'erledigt' : 'offen');
     cells += '<button type="button" class="' + cls.join(' ') + '"' + style + ' data-action="toggle-day" data-id="' + h.id + '" data-date="' + key + '"'
       + ' aria-label="' + n + '. ' + label + ': ' + state + '" aria-pressed="' + (avoid ? slip : checked) + '"' + (key > today ? ' disabled' : '') + '>' + n + '</button>';
@@ -288,7 +291,7 @@ function renderHabitStats(h, s, today) {
       + '<div><div class="mini-label">Rekord-Serie</div><div class="mini-value">' + best + ' ' + unit + '</div></div>'
       + '<div><div class="mini-label">' + (getAmount(h).skipZero ? 'Ø pro Tag mit Eintrag' : 'Ø pro Tag') + '</div><div class="mini-value">' + amountText(h, Math.round(as.avg * 10) / 10) + '</div></div>'
       + '<div><div class="mini-label">Beste Tagesmenge</div><div class="mini-value">' + amountText(h, as.best) + '</div></div>'
-      + '<div><div class="mini-label">Ziel erreicht</div><div class="mini-value">' + as.reached + ' von ' + as.days + ' Tagen</div></div>'
+      + '<div><div class="mini-label">Ziel erreicht</div><div class="mini-value">' + as.reached + ' von ' + plural(as.days, 'Tag', 'Tagen') + '</div></div>'
       + '<div><div class="mini-label">Dabei seit</div><div class="mini-value">' + longDate(firstDay(h)) + '</div></div>';
     amtBlock = '<div class="stats-title">Menge (Ziel: ' + amountText(h, getAmount(h).target) + ')</div>' + amountChart(h, today, statsState.period);
   } else if (kind === 'avoid') {
@@ -297,14 +300,14 @@ function renderHabitStats(h, s, today) {
     const inPeriod = slips.filter(d => d >= from).length;
     grid = '<div><div class="mini-label">Aktuelle Serie</div><div class="mini-value">' + streak.value + ' ' + unit + '</div></div>'
       + '<div><div class="mini-label">Rekord-Serie</div><div class="mini-value">' + best + ' ' + unit + '</div></div>'
-      + '<div><div class="mini-label">Rückfälle im Zeitraum</div><div class="mini-value">' + inPeriod + 'x</div></div>'
-      + '<div><div class="mini-label">Rückfälle gesamt</div><div class="mini-value">' + slips.length + 'x</div></div>'
+      + '<div><div class="mini-label">Rückfälle im Zeitraum</div><div class="mini-value">' + inPeriod + '×</div></div>'
+      + '<div><div class="mini-label">Rückfälle gesamt</div><div class="mini-value">' + slips.length + '×</div></div>'
       + '<div><div class="mini-label">Letzter Rückfall</div><div class="mini-value">' + (slips.length ? longDate(slips[slips.length - 1]) : '–') + '</div></div>'
       + '<div><div class="mini-label">Dabei seit</div><div class="mini-value">' + longDate(firstDay(h)) + '</div></div>';
   } else {
     grid = '<div><div class="mini-label">Aktuelle Serie</div><div class="mini-value">' + streak.value + ' ' + unit + '</div></div>'
       + '<div><div class="mini-label">Rekord-Serie</div><div class="mini-value">' + best + ' ' + unit + '</div></div>'
-      + '<div><div class="mini-label">' + T.all + '</div><div class="mini-value">' + doneSet(h).size + 'x</div></div>'
+      + '<div><div class="mini-label">' + T.all + '</div><div class="mini-value">' + doneSet(h).size + '×</div></div>'
       + '<div><div class="mini-label">Dabei seit</div><div class="mini-value">' + longDate(firstDay(h)) + '</div></div>';
   }
   return '<details class="stat-habit" data-id="' + h.id + '" name="stat-habit"' + (statsState.openId === h.id ? ' open' : '') + '>'
@@ -324,8 +327,8 @@ function renderStats() {
   const list = habits.filter(h => kindOf(h) === statsState.kind);
   const T = KIND_TEXT[statsState.kind];
   if (habits.length === 0) {
-    subtitleEl.textContent = 'Noch keine Daten.';
-    statsEl.innerHTML = '<div class="empty-state"><div class="big">Noch keine Statistik</div>Lege Gewohnheiten an und hake sie ab. Dann erscheinen hier deine Zahlen.</div>';
+    subtitleEl.textContent = 'Kleine Schritte, jeden Tag.';
+    statsEl.innerHTML = emptyHtml('Hier siehst du später, wie oft du etwas geschafft hast.', 'habit', 'Erste Gewohnheit anlegen');
     return;
   }
 
@@ -342,13 +345,13 @@ function renderStats() {
     if (!best || ratio > best.ratio || (ratio === best.ratio && x.s.planned > best.planned)) best = { name: x.h.name, ratio, planned: x.s.planned };
   });
 
-  const periodSeg = '<div class="seg" id="periodSeg" role="group" aria-label="Zeitraum" style="margin-top:16px;">'
+  const periodSeg = '<div class="seg" id="periodSeg" role="group" aria-label="Zeitraum">'
     + Object.keys(PERIODS).map(k => '<button type="button" data-action="period" data-value="' + k + '" aria-pressed="' + (Number(k) === period) + '">' + PERIODS[k] + '</button>').join('')
     + '</div>';
 
   const cards = '<div class="stat-grid">'
     + '<div class="stat-card"><div class="stat-value">' + pctText(o.done, o.planned) + '</div><div class="stat-label">Quote</div><div class="stat-sub">' + (o.planned ? o.done + ' von ' + o.planned + ' ' + T.quote : 'noch nichts geplant') + '</div></div>'
-    + '<div class="stat-card"><div class="stat-value">' + o.perfect + '</div><div class="stat-label">' + T.perfect + '</div><div class="stat-sub">' + (o.planDays ? 'an ' + o.perfect + ' von ' + o.planDays + ' Tagen' : 'noch keine Tage') + '</div></div>'
+    + '<div class="stat-card"><div class="stat-value">' + o.perfect + '</div><div class="stat-label">' + T.perfect + '</div><div class="stat-sub">' + (o.planDays ? 'von ' + plural(o.planDays, 'Tag', 'Tagen') : 'noch keine Tage') + '</div></div>'
     + '<div class="stat-card"><div class="stat-value">' + o.total + '</div><div class="stat-label">' + T.total + '</div><div class="stat-sub">' + T.totalSub + '</div></div>'
     + '<div class="stat-card"><div class="stat-value small">' + (best ? escapeHtml(best.name) : '–') + '</div><div class="stat-label">Stabilstes Habit</div><div class="stat-sub">' + (best ? Math.round(best.ratio * 100) + ' % Quote' : 'ab 3 geplanten Einheiten') + '</div></div>'
     + '</div>';
@@ -360,7 +363,7 @@ function renderStats() {
   }));
 
   const kindSeg = kinds.length > 1
-    ? '<div class="seg" id="statKindSeg" role="group" aria-label="Art der Gewohnheiten" style="margin-top:16px;">'
+    ? '<div class="seg" id="statKindSeg" role="group" aria-label="Art der Gewohnheiten">'
       + kinds.map(k => '<button type="button" data-action="stat-kind" data-value="' + k + '" aria-pressed="' + (k === statsState.kind) + '">' + KIND_NAMES[k] + '</button>').join('') + '</div>'
     : '';
 

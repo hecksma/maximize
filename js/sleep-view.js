@@ -45,11 +45,11 @@ function setPreAt(night) {
   const at = preWakeAt(night.wake, night.pre);
   if (at) night.preAt = at; else delete night.preAt;
 }
-// Nacht ohne Wecker: Nach so vielen Stunden fragt Maximize zum ersten Mal, nach „Noch nicht" eine Stunde später wieder.
+// Nacht ohne Wecker: Nach so vielen Stunden fragt Maximize zum ersten Mal, nach „Noch nicht“ eine Stunde später wieder.
 // Bewusst früher als das Schlafziel, denn die Frage ist stumm und soll auch nach einer kurzen Nacht schon da sein.
 const ASK_FIRST = 5 * 3600e3, ASK_AGAIN = 3600e3;
 const wakeQuestion = (night) => night.open ? 'Bist du schon wach?' : 'Um <b>' + night.time + '</b> aufgestanden?';
-// Vorgabe im Feld „Wann bist du aufgewacht?"
+// Vorgabe im Feld „Wann bist du aufgewacht?“
 const wakeGuess = (night) => night.open ? clockText(new Date()) : night.time;
 // Eine Nacht geht höchstens über 24 Stunden, danach hilft Aufschieben nicht mehr
 const canAskLater = (night) => !!night.open && Date.now() + ASK_AGAIN - night.bed < 24 * 3600e3;
@@ -246,7 +246,7 @@ function sleepingHtml() {
     + '<div class="night-card sleeping"><div class="big-time">' + clockText(new Date(a.bed)) + '</div>'
     + '<p class="hint" id="sleepLeft" style="margin:0 0 12px;">' + sleepLeftText() + '</p>'
     + draftBoxHtml()
-    + '<div class="end-row"><button type="button" class="btn danger" data-act="s-cancel">Abbrechen</button><span class="spacer"></span>'
+    + '<div class="end-row"><button type="button" class="btn danger" data-act="s-cancel">Abbrechen</button>'
     + '<button type="button" class="btn" data-act="s-up">Jetzt aufgestanden</button></div></div>';
   return '<div class="stats-title" style="margin-top:20px;">Gute Nacht</div>'
     + '<div class="night-card sleeping"><div class="big-time" id="sleepBig">' + a.time + '</div>'
@@ -256,7 +256,7 @@ function sleepingHtml() {
     + '<div id="alarmHint">' + alarmHintHtml() + '</div>'
     + draftBoxHtml()
     + (a.preAt && Date.now() >= a.preAt ? '<button type="button" class="btn pre-up" data-act="s-up-pre">Um ' + preTime(a) + ' aufgestanden</button>' : '')
-    + '<div class="end-row"><button type="button" class="btn danger" data-act="s-cancel">Abbrechen</button><span class="spacer"></span>'
+    + '<div class="end-row"><button type="button" class="btn danger" data-act="s-cancel">Abbrechen</button>'
     + '<button type="button" class="btn" data-act="s-up">Jetzt aufgestanden</button></div></div>';
 }
 // Hinweis zum Wecker. In der Android-App stellt die App ihn selbst, im Browser geht das nicht.
@@ -325,8 +325,8 @@ function wakeCardHtml() {
   return '<div class="stats-title" style="margin-top:20px;">Guten Morgen</div>'
     + '<div class="night-card"><p style="margin:0 0 12px;font-size:16px;">' + wakeQuestion(a) + '</p>' + early + later
     + (edit ? '<label class="ne-label" for="wakeTimeInline">Wann bist du aufgewacht?</label><input type="text" readonly id="wakeTimeInline" class="time-input tp" data-tp="time" data-title="Aufgewacht um" value="' + wakeGuess(a) + '" aria-label="Aufwachzeit" /><p class="status error" id="wakeMsgInline" role="alert"></p>'
-        + '<div class="end-row"><button type="button" class="btn danger" data-act="s-wake-discard">Verwerfen</button><button type="button" class="btn" data-act="s-wake-now">Jetzt</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-save">Speichern</button></div>'
-      : '<div class="end-row" style="margin-top:6px;"><button type="button" class="btn" data-act="s-wake-no">' + (a.open ? 'Andere Zeit' : 'Nein, andere Zeit') + '</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-yes">' + (a.open ? 'Ja, jetzt' : 'Ja') + '</button></div>')
+        + '<div class="end-row"><button type="button" class="btn danger" data-act="s-wake-discard">Verwerfen</button><button type="button" class="btn" data-act="s-wake-now">Jetzt</button><button type="button" class="btn primary" data-act="s-wake-save">Speichern</button></div>'
+      : '<div class="end-row" style="margin-top:6px;"><button type="button" class="btn" data-act="s-wake-no">' + (a.open ? 'Andere Zeit' : 'Nein, andere Zeit') + '</button><button type="button" class="btn primary" data-act="s-wake-yes">' + (a.open ? 'Ja, jetzt' : 'Ja') + '</button></div>')
     + '</div>';
 }
 
@@ -357,7 +357,6 @@ function openWakeSheet(edit) {
   document.getElementById('wakeTime').value = wakeGuess(sleepActive);
   document.getElementById('wakeMsg').textContent = '';
   if (!wakeSheet.open) wakeSheet.showModal();
-  document.getElementById('wakeTitle').focus({ preventScroll: true });
 }
 function showWakeEdit(edit) {
   document.getElementById('wakeEdit').hidden = !edit;
@@ -418,7 +417,7 @@ document.getElementById('wakeYes').addEventListener('click', () => {
   const msg = saveWake(editing ? document.getElementById('wakeTime').value : null);
   if (msg) { showWakeEdit(true); document.getElementById('wakeMsg').textContent = msg; } else wakeSheet.close();
 });
-document.getElementById('wakeDiscard').addEventListener('click', (e) => { if (twoStep(e.currentTarget, 'Sicher?')) { discardNight(); wakeSheet.close(); } });
+document.getElementById('wakeDiscard').addEventListener('click', (e) => { if (twoStep(e.currentTarget, 'Wirklich verwerfen?')) { discardNight(); wakeSheet.close(); } });
 document.getElementById('wakeNow').addEventListener('click', () => {
   const msg = saveWake(null, true);
   if (msg) document.getElementById('wakeMsg').textContent = msg; else wakeSheet.close();
@@ -431,7 +430,6 @@ document.getElementById('wakeLater').addEventListener('click', () => { askLater(
 document.getElementById('wakeNo').addEventListener('click', () => {
   showWakeEdit(true);
 });
-wakeSheet.addEventListener('click', (e) => { if (e.target === wakeSheet) wakeSheet.close(); });
 
 // ---- Bedienung auf der Seite ----
 
@@ -477,7 +475,7 @@ sleepEl.addEventListener('click', (e) => {
   else if (act === 's-cancel') { if (twoStep(b, 'Wirklich abbrechen?')) { const on = alarmStillOn(sleepActive); sleepActive = null; saveSleepActive(); renderSleep(); if (on) showToast(on, 8000); } }
   else if (act === 's-up' || act === 's-up-pre') { const up = act === 's-up' ? Date.now() : sleepActive.preAt, bad = nightLengthError(up); if (bad) { showToast(bad, 5000); return; } const on = alarmStillOn(sleepActive), n = finishNight(up, 'edit'); if (n) { showToast('<b>Nacht gespeichert</b><br />' + fmtDur(nightMinutes(n)) + ' Schlaf' + (on ? '<br />' + on : ''), on ? 8000 : 4000); renderSleep(); } }
   else if (act === 's-wake-yes' || act === 's-wake-pre') { const m = saveWake(act === 's-wake-pre' ? preTime(sleepActive) : null); if (m) { sleepState.askEdit = true; renderSleep(); document.getElementById('wakeMsgInline').textContent = m; } }
-  else if (act === 's-wake-discard') { if (twoStep(b, 'Sicher?')) discardNight(); }
+  else if (act === 's-wake-discard') { if (twoStep(b, 'Wirklich verwerfen?')) discardNight(); }
   else if (act === 's-wake-no') { sleepState.askEdit = true; renderSleep(); }
   else if (act === 's-wake-now') { const m = saveWake(null, true); if (m) document.getElementById('wakeMsgInline').textContent = m; }
   else if (act === 's-wake-save') { const m = saveWake(document.getElementById('wakeTimeInline').value); if (m) document.getElementById('wakeMsgInline').textContent = m; }
@@ -584,11 +582,9 @@ function openNightSheet(id) {
   const del = document.getElementById('nightDelete');
   disarm(del); del.hidden = !n;
   nightSheet.showModal();
-  document.getElementById('nightTitle').focus({ preventScroll: true });
 }
 
 document.getElementById('nightCancel').addEventListener('click', () => nightSheet.close());
-nightSheet.addEventListener('click', (e) => { if (e.target === nightSheet) nightSheet.close(); });
 document.getElementById('nightDelete').addEventListener('click', (e) => {
   if (!twoStep(e.currentTarget, 'Wirklich löschen?')) return;
   const before = JSON.stringify(sleep);
@@ -625,8 +621,8 @@ function tagEditorHtml(kind) {
   return (list.length ? list.map((t, i) => {
     const used = sleep.nights.filter(n => n[K.key].includes(t)).length;
     return '<div class="tag-row"><input type="text" class="text-input" maxlength="24" value="' + escapeHtml(t) + '" data-kind="' + kind + '" data-i="' + i + '" aria-label="' + escapeHtml(t) + ' umbenennen" />'
-      + '<span class="tag-used">' + (used ? used + '×' : '') + '</span>'
-      + '<button type="button" class="tag-del" data-kind="' + kind + '" data-i="' + i + '" aria-label="' + escapeHtml(t) + ' löschen">Löschen</button></div>';
+      + (used ? '<span class="tag-used">' + used + '×</span>' : '')
+      + '<button type="button" class="icon-btn small tag-del" data-kind="' + kind + '" data-i="' + i + '" aria-label="' + escapeHtml(t) + ' löschen">×</button></div>';
   }).join('') : '<p class="setting-desc">' + K.empty + '</p>')
     + '<div class="tag-row add"><input type="text" class="text-input" maxlength="24" data-kind="' + kind + '" data-new="1" placeholder="' + K.placeholder + '" aria-label="' + K.placeholder + '" />'
     + '<button type="button" class="btn" data-kind="' + kind + '" data-add="1">Hinzufügen</button></div>'
@@ -711,8 +707,8 @@ document.addEventListener('click', (e) => {
     if (list.length >= K.max) { tagMsg(kind, 'Mehr als ' + K.max + ' sind nicht möglich.'); return; }
     list.push(t); saveSleep(); refreshTagViews(kind);
   } else if (b.classList.contains('tag-del')) {
-    const i = Number(b.dataset.i), used = tagUseCount(kind, i);
-    if (!twoStep(b, used ? 'Löschen? (' + used + '×)' : 'Sicher?')) return;
+    const i = Number(b.dataset.i);
+    if (!twoStep(b, 'Wirklich löschen?')) return;
     deleteTag(kind, i); refreshTagViews(kind);
   }
 });
@@ -732,7 +728,6 @@ function openTagSheet(kind, i) {
   document.getElementById('tagSheetMsg').textContent = '';
   disarm(tagSheetDelete);
   tagSheet.showModal();
-  document.getElementById('tagSheetTitle').focus({ preventScroll: true });
 }
 sleepEl.addEventListener('pointerdown', (e) => {
   lpFired = 0; // neuer Druck: der Klick danach zählt wieder normal
@@ -758,7 +753,6 @@ sleepEl.addEventListener('click', (e) => {
 }, true);
 
 document.getElementById('tagSheetCancel').addEventListener('click', () => tagSheet.close());
-tagSheet.addEventListener('click', (e) => { if (e.target === tagSheet) tagSheet.close(); });
 document.getElementById('tagSheetForm').addEventListener('submit', (e) => {
   e.preventDefault();
   if (!tagCtx) return;
@@ -769,7 +763,7 @@ document.getElementById('tagSheetForm').addEventListener('submit', (e) => {
 tagSheetDelete.addEventListener('click', () => {
   if (!tagCtx) return;
   const used = tagUseCount(tagCtx.kind, tagCtx.i);
-  if (!twoStep(tagSheetDelete, used ? 'Löschen? (' + used + '×)' : 'Sicher?')) return;
+  if (!twoStep(tagSheetDelete, used ? 'Aus ' + plural(used, 'Nacht', 'Nächten') + ' löschen?' : 'Wirklich löschen?')) return;
   deleteTag(tagCtx.kind, tagCtx.i);
   tagSheet.close(); refreshTagViews(tagCtx.kind);
 });
@@ -863,7 +857,7 @@ function sleepBarsHtml(nights) {
 
 // Linien: Einschlaf- und Aufstehzeit der letzten Nächte (zeigt die Regelmäßigkeit)
 function rhythmSvg(nights) {
-  const W = 320, H = 150, L = 38, R = 10, T = 12, B = 22, n = nights.length;
+  const W = chartWidth(), H = 160, L = 42, R = 12, T = 12, B = 24, n = nights.length;
   const beds = nights.map(bedMin), wakes = nights.map(wakeMin);
   // Ausreißer: weit weg vom Median. Sie bestimmen die Achse nicht mit und werden am Rand als hohle Punkte gezeigt
   const out = (arr) => { const m = median(arr), th = Math.max(3 * robustSpread(arr), 150); return arr.map(v => Math.abs(v - m) > th); };
@@ -876,21 +870,21 @@ function rhythmSvg(nights) {
   const y = v => T + (Math.max(lo, Math.min(hi, v)) - lo) * (H - T - B) / (hi - lo);
   const step = (hi - lo) > 480 ? 180 : 120;
   let grid = '';
-  for (let v = lo; v <= hi; v += step) grid += '<line x1="' + L + '" y1="' + y(v).toFixed(1) + '" x2="' + (W - R) + '" y2="' + y(v).toFixed(1) + '" stroke="var(--border)"/><text x="0" y="' + (y(v) + 3.5).toFixed(1) + '" fill="var(--ink-dim)" font-size="10">' + fromNightMin(v) + '</text>';
+  for (let v = lo; v <= hi; v += step) grid += '<line x1="' + L + '" y1="' + y(v).toFixed(1) + '" x2="' + (W - R) + '" y2="' + y(v).toFixed(1) + '" stroke="var(--line)"/><text x="0" y="' + (y(v) + 3.5).toFixed(1) + '" fill="var(--muted)" font-size="11">' + fromNightMin(v) + '</text>';
   const line = (vals, isOut, color) => {
     // Linie nur zwischen aufeinanderfolgenden normalen Nächten
     let runs = [], cur = [];
     vals.forEach((v, i) => { if (isOut[i]) { if (cur.length) runs.push(cur); cur = []; } else cur.push(x(i).toFixed(1) + ',' + y(v).toFixed(1)); });
     if (cur.length) runs.push(cur);
     const lines = runs.filter(r => r.length > 1).map(r => '<polyline points="' + r.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>').join('');
-    const dots = vals.map((v, i) => '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="3" ' + (isOut[i] ? 'fill="var(--bg)" stroke="' + color + '" stroke-width="1.6"' : 'fill="' + color + '"') + ' data-tip="' + escapeHtml(dayShort(nights[i].wake) + ' · ' + (color === 'var(--sage)' ? 'Einschlafen ' : 'Aufstehen ') + fromNightMin(v) + (isOut[i] ? ' (Ausreißer)' : '')) + '"/>').join('');
+    const dots = vals.map((v, i) => '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="3" ' + (isOut[i] ? 'fill="var(--bg)" stroke="' + color + '" stroke-width="1.6"' : 'fill="' + color + '"') + ' data-tip="' + escapeHtml(dayShort(nights[i].wake) + ' · ' + (color === 'var(--accent)' ? 'Einschlafen ' : 'Aufstehen ') + fromNightMin(v) + (isOut[i] ? ' (Ausreißer)' : '')) + '"/>').join('');
     return lines + dots;
   };
-  const every = n <= 7 ? 1 : n <= 12 ? 2 : 3;
-  const labels = nights.map((nt, i) => ((n - 1 - i) % every === 0) ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" fill="var(--ink-dim)" font-size="9.5" text-anchor="middle">' + parseDT(nt.wake).getDate() + '.</text>' : '').join('');
+  const every = labelEvery(n, W - L - R, 28);
+  const labels = nights.map((nt, i) => ((n - 1 - i) % every === 0) ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" fill="var(--muted)" font-size="11" text-anchor="middle">' + parseDT(nt.wake).getDate() + '.</text>' : '').join('');
   const anyOut = bOut.concat(wOut).some(Boolean);
-  return '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Einschlaf- und Aufstehzeiten. Antippen zeigt Werte.">' + grid + labels + line(beds, bOut, 'var(--sage)') + line(wakes, wOut, 'var(--amber)') + '</svg>'
-    + '<p class="stats-note" style="margin:4px 2px 0;"><span class="leg" style="background:var(--sage)"></span> Einschlafen <span class="leg" style="background:var(--amber)"></span> Aufstehen' + (anyOut ? ' · hohle Punkte = Ausreißer, am Rand gezeigt' : '') + '</p>';
+  return '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Einschlaf- und Aufstehzeiten. Antippen zeigt Werte.">' + grid + labels + line(beds, bOut, 'var(--accent)') + line(wakes, wOut, 'var(--done)') + '</svg>'
+    + '<p class="stats-note" style="margin:4px 2px 0;"><span class="leg" style="background:var(--accent)"></span> Einschlafen <span class="leg" style="background:var(--done)"></span> Aufstehen' + (anyOut ? ' · hohle Punkte = Ausreißer, am Rand gezeigt' : '') + '</p>';
 }
 
 function renderSleepStats() {
@@ -898,7 +892,7 @@ function renderSleepStats() {
   const nights = sleep.nights;
   if (!nights.length) {
     sub.textContent = 'Noch keine Nächte.';
-    sleepEl.innerHTML = '<div class="empty-state"><div class="big">Noch keine Statistik</div>Sobald du eine Nacht gespeichert hast, siehst du hier Dauer, Rhythmus und Auffälligkeiten.</div>';
+    sleepEl.innerHTML = emptyHtml('Nach deiner ersten Nacht siehst du hier deine Zahlen.', 'night', 'Nacht nachtragen');
     return;
   }
   sub.textContent = nights.length + (nights.length === 1 ? ' Nacht' : ' Nächte') + ' erfasst';
@@ -917,9 +911,9 @@ function renderSleepStats() {
   let html = '<div class="stats-title" style="margin-top:20px;">Kalender</div>' + sleepCalendarHtml(byDay, today)
     + '<div class="stats-title">Zahlen</div><div class="stat-grid">'
     + card(avgDur(last7) ? fmtDur(avgDur(last7)) : '–', 'Ø Schlaf, 7 Nächte', 'Ziel ' + fmtDur(sleep.goalMin))
-    + card(avgDur(last30) ? fmtDur(avgDur(last30)) : '–', 'Ø Schlaf, 30 Tage', last30.length + ' Nächte')
-    + card(bedAvg, 'Typisch Einschlafen', 'Median, letzte ' + last14.length + ' Nächte')
-    + card(wakeAvg, 'Typisch Aufstehen', 'Median, letzte ' + last14.length + ' Nächte')
+    + card(avgDur(last30) ? fmtDur(avgDur(last30)) : '–', 'Ø Schlaf, 30 Tage', plural(last30.length, 'Nacht', 'Nächte'))
+    + card(bedAvg, 'Typisch Einschlafen', last14.length === 1 ? 'erste Nacht' : 'Median, letzte ' + last14.length + ' Nächte')
+    + card(wakeAvg, 'Typisch Aufstehen', last14.length === 1 ? 'erste Nacht' : 'Median, letzte ' + last14.length + ' Nächte')
     + card(debt ? fmtDur(debt) : '0 h', 'Schlafschuld, 7 Nächte', 'Summe unter dem Ziel')
     + card(last30.length ? Math.round(100 * last30.filter(n => nightMinutes(n) >= sleep.goalMin).length / last30.length) + ' %' : '–', 'Ziel erreicht', 'letzte 30 Tage')
     + '</div>'
@@ -950,7 +944,7 @@ function renderSleepStats() {
   html += '<div class="stats-title">Notizen und Schlaf</div>';
   if (tagRows.length) {
     const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '');
-    const col = (d, th) => d < -th ? 'var(--danger)' : d > th ? 'var(--amber)' : 'var(--ink-dim)';
+    const col = (d, th) => d < -th ? 'var(--danger)' : d > th ? 'var(--done)' : 'var(--muted)';
     html += '<p class="stats-note" style="margin:-6px 2px 8px;">Ø in Nächten mit der Notiz. Darunter der Unterschied zu allen Nächten ohne sie. Gefühl ist deine Bewertung von 1 bis 5.</p>'
       + '<div class="nt-table"><div class="nt-head"><span>Notiz</span><span>Schlaf</span><span>Gefühl</span></div>'
       + tagRows.map(r => {
@@ -984,5 +978,5 @@ function gymLinkHtml(nights) {
   if (rows.length < 2) return '';
   const rate = (list) => { const r = list.filter(n => n.rating); return r.length >= 2 ? ' · Gefühl Ø ' + nf.format(Math.round(avg(r.map(n => n.rating)) * 10) / 10) : ''; };
   return '<div class="stats-title">Schlaf und Gym</div><p class="stats-note" style="margin:-6px 2px 8px;">So schläfst du in der Nacht nach dem jeweiligen Tag.</p><div class="pr-list">'
-    + rows.map(([label, list]) => '<div class="pr-row"><span class="pr-name">' + label + '<span class="pr-kind">' + list.length + ' Nächte' + rate(list) + '</span></span><span class="pr-val">' + fmtDur(Math.round(avg(list.map(nightMinutes)))) + '</span><span class="pr-date"></span></div>').join('') + '</div>';
+    + rows.map(([label, list]) => '<div class="pr-row"><span class="pr-name">' + label + '<span class="pr-kind">' + list.length + ' Nächte' + rate(list) + '</span></span><span class="pr-val">' + fmtDur(Math.round(avg(list.map(nightMinutes)))) + '</span></div>').join('') + '</div>';
 }

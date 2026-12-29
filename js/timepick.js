@@ -118,7 +118,6 @@
   function shiftDay(n) { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + n); day = fmt(d); dateLbl.textContent = dateText(day); }
 
   document.getElementById('tpCancel').addEventListener('click', () => dlg.close());
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   document.getElementById('tpOk').addEventListener('click', () => {
     if (!target) return;
     if (document.activeElement === hh || document.activeElement === mm) document.activeElement.blur();
@@ -143,7 +142,6 @@
     mode = 'h';
     dlg.showModal();
     refresh();
-    document.getElementById('tpTitle').focus({ preventScroll: true });
   }
   document.addEventListener('click', (e) => { const el = e.target.closest && e.target.closest('input.tp'); if (el) open(el); });
   document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('input.tp')) { e.preventDefault(); open(e.target); } });
