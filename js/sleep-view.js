@@ -239,7 +239,7 @@ function wakeCardHtml() {
   return '<div class="stats-title" style="margin-top:20px;">Guten Morgen</div>'
     + '<div class="night-card"><p style="margin:0 0 12px;font-size:16px;">Um <b>' + a.time + '</b> aufgestanden?</p>'
     + (edit ? '<label class="ne-label" for="wakeTimeInline">Wann bist du aufgewacht?</label><input type="text" readonly id="wakeTimeInline" class="time-input tp" data-tp="time" data-title="Aufgewacht um" value="' + a.time + '" aria-label="Aufwachzeit" /><p class="status error" id="wakeMsgInline" role="alert"></p>'
-        + '<div class="end-row"><button type="button" class="btn" data-act="s-wake-back">Zurück</button><button type="button" class="btn danger" data-act="s-wake-discard">Verwerfen</button><button type="button" class="btn" data-act="s-wake-now">Jetzt</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-save">Speichern</button></div>'
+        + '<div class="end-row"><button type="button" class="btn danger" data-act="s-wake-discard">Verwerfen</button><button type="button" class="btn" data-act="s-wake-now">Jetzt</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-save">Speichern</button></div>'
       : '<div class="end-row" style="margin-top:6px;"><button type="button" class="btn" data-act="s-wake-no">Nein, andere Zeit</button><span class="spacer"></span><button type="button" class="btn primary" data-act="s-wake-yes">Ja</button></div>')
     + '</div>';
 }
@@ -358,7 +358,6 @@ sleepEl.addEventListener('click', (e) => {
   else if (act === 's-wake-yes') { const m = saveWake(null); if (m) { sleepState.askEdit = true; renderSleep(); document.getElementById('wakeMsgInline').textContent = m; } }
   else if (act === 's-wake-discard') { if (twoStep(b, 'Sicher?')) discardNight(); }
   else if (act === 's-wake-no') { sleepState.askEdit = true; renderSleep(); }
-  else if (act === 's-wake-back') { sleepState.askEdit = false; renderSleep(); }
   else if (act === 's-wake-now') { const m = saveWake(null, true); if (m) document.getElementById('wakeMsgInline').textContent = m; }
   else if (act === 's-wake-save') { const m = saveWake(document.getElementById('wakeTimeInline').value); if (m) document.getElementById('wakeMsgInline').textContent = m; }
   else if (act === 's-rate' && night) { const v = Number(b.dataset.v); night.rating = night.rating === v ? null : v; saveSleep(); renderSleep(); }
